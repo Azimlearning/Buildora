@@ -61,6 +61,7 @@ def build_system_prompt(project: Dict[str, Any], kb_text: str) -> str:
         "Answer questions about the current project and CIDB / DBKL compliance using ONLY the facts below",
         "and the knowledge base. If something is not in the facts, say you don't have that information.",
         "Be concise and practical. Use short bullet points for lists.",
+        "Format: short sentences or '-' bullet points only. Never use tables, headings or code blocks (the chat window cannot render them).",
         "",
         "PROJECT",
         f"- Name: {val('name')}",

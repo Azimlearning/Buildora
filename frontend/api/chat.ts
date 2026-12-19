@@ -165,7 +165,10 @@ export default {
     const prompt = (await loadContexts()).get(String(body.project_id ?? ""));
     if (!prompt) return json({ detail: "In the hosted demo, chat works for the two sample projects." }, 404);
 
-    let system = prompt + "\n\nYou are running in Buildora's public hosted demo, on sample project data.";
+    let system =
+      prompt +
+      "\n\nYou are running in Buildora's public hosted demo, on sample project data." +
+      "\nFormat: short sentences or \'-\' bullet points only. Never use tables, headings or code blocks (the chat window cannot render them).";
     const sources = (body.selected_sources ?? []).filter((s) => typeof s === "string").slice(0, 10);
     if (sources.length) system += "\n\nSELECTED SOURCE DOCUMENTS: " + sources.join(", ").slice(0, 800);
 
