@@ -299,8 +299,8 @@ chatbot.py       early standalone chatbot prototype (not used by the app)
     <td align="center" width="20%"><img src="docs/readme/azim.png" width="140" alt="Fakhrul Azim"><br><b><a href="https://github.com/Azimlearning">Fakhrul Azim</a></b><br><sub>Backend, orchestrator, Agent A</sub></td>
     <td align="center" width="20%"><img src="docs/readme/farah.png" width="140" alt="Nur Farah Ahmad Nazri"><br><b><a href="https://github.com/farahjayy">Nur Farah Ahmad Nazri</a></b><br><sub>Frontend, Agent D, UI/UX</sub></td>
     <td align="center" width="20%"><img src="docs/readme/khaidhir.png" width="140" alt="Muhammad Khaidhir bin Mohd Razin"><br><b><a href="https://github.com/Aidirrr">Muhammad Khaidhir bin Mohd Razin</a></b><br><sub>Firebase, Agent B</sub></td>
-    <td align="center" width="20%"><img src="docs/readme/hafiz.png" alt="Hafiz Azman"><br><b><a href="https://github.com/hafizmnazman">Hafiz Azman</a></b><br><sub>Agent E, CIDB data</sub></td>
-    <td align="center" width="20%"><img src="docs/readme/aliasya.png" alt="Aliasya"><br><b><a href="https://github.com/aliasya">Aliasya Hira</a></b><br><sub>Agent C, compliance logic</sub></td>
+    <td align="center" width="20%"><img src="docs/readme/hafiz.png" width="140" alt="Hafiz Azman"><br><b><a href="https://github.com/hafizmnazman">Hafiz Azman</a></b><br><sub>Agent E, CIDB data</sub></td>
+    <td align="center" width="20%"><img src="docs/readme/aliasya.png" width="140" alt="Alia Syahira"><br><b><a href="https://github.com/aliasya">Alia Syahira</a></b><br><sub>Agent C, compliance logic</sub></td>
   </tr>
 </table>
 
