@@ -1,6 +1,6 @@
 # Buildora hosted demo
 
-**Live:** https://buildora.vercel.app (Vercel project `buildora`, root directory `frontend/`)
+**Live:** https://buildora-demo.vercel.app (Vercel project `buildora`, root directory `frontend/`, deploys on every push to `main`; `buildora.vercel.app` belongs to someone else)
 
 ## What is real and what is replayed
 

@@ -94,7 +94,7 @@ async function askOpenRouter(messages: Turn[], key: string): Promise<{ reply: st
         headers: {
           authorization: `Bearer ${key}`,
           "content-type": "application/json",
-          "http-referer": "https://buildora.vercel.app",
+          "http-referer": "https://buildora-demo.vercel.app",
           "x-title": "Buildora hosted demo",
         },
         body: JSON.stringify({
