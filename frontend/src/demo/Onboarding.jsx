@@ -140,8 +140,8 @@ function config(navigate, pictures) {
         steps: [
           { target: 'tab-overview', before: showTab('overview'), title: 'Overview', text: 'Start here for the whole picture.', action: 'click', optional: true },
           { target: 'kpi-tiles', before: ensureTab('overview'), title: 'At a glance', text: 'Health, compliance, open alerts and schedule. Each tile opens its tab.' },
-          { target: 'project-details', before: ensureTab('overview'), title: 'What the agents found', text: 'Agent A read these details straight from the uploaded documents.' },
-          { target: 'health-score', before: ensureTab('overview'), title: 'Health score', text: 'Schedule, cost and compliance, weighted 40 / 35 / 25.' },
+          { target: 'project-details', title: 'What the agents found', text: 'Agent A read these details straight from the uploaded documents.' },
+          { target: 'health-score', title: 'Health score', text: 'Schedule, cost and compliance, weighted 40 / 35 / 25.' },
         ],
       },
       {
