@@ -1,4 +1,6 @@
-# 🏗️ Buildora
+<img src="frontend/public/favicon.svg" width="56" alt="Buildora mark" />
+
+# Buildora.
 
 > **AI-powered construction project management platform for Malaysian construction projects.**
 > Built for UM Hackathon 2026 — automated compliance, monitoring, and reporting across a 5-agent pipeline.
@@ -51,7 +53,7 @@ npm run dev
 | Backend API | http://localhost:8000 |
 | Swagger Docs | http://localhost:8000/docs |
 
-**Run the tests** (from the project root): `python -m pytest`
+**Run the tests** (from the project root): `python -m pytest` (fully offline: mock database, no Telegram/OpenAI calls)
 
 > No GLM key? Set `GLM_FALLBACK_MODE=true` and Agent A uses rule-based extraction instead.
 
@@ -102,6 +104,10 @@ PM Browser → React Frontend → FastAPI Backend → LangGraph Orchestrator
 | **Agent E** | Report generation — branded PDF + XLSX | ReportLab, OpenPyXL |
 | **Orchestrator** | LangGraph state machine coordinating all 5 agents | LangGraph |
 | **Chat** | AI assistant for project Q&A | OpenAI (`OPENAI_CHAT_MODEL`, default gpt-3.5-turbo) |
+
+**In the app:** upload documents → watch the five agents work live (each agent is a little hard-hat mascot) →
+**Overview** (health, compliance, alerts, schedule at a glance) · **Schedule** (milestones, record actual finish dates) ·
+**Alerts** · **Compliance** (DBKL/CIDB checklist by section) · **Reports** (PDF summary + Excel cost tracker) · **Chat**.
 
 **Databases:**
 - **Firebase Firestore** — Project records & metadata
@@ -162,6 +168,9 @@ OPENAI_API_KEY=your_key_here
 # Telegram (Agent D alerts, optional)
 TELEGRAM_BOT_TOKEN=your_token
 TELEGRAM_CHAT_ID=your_chat_id
+
+# Demo only: show sample alerts when a project has none
+USE_DEMO_ALERTS=false
 ```
 
 If the frontend talks to an API that isn't on `localhost:8000`, set `VITE_API_BASE_URL` in `frontend/.env.local`.
@@ -183,7 +192,9 @@ DELETE /api/projects/{id}                      # Delete project
 GET    /api/projects/{id}/alerts               # Monitoring alerts
 GET    /api/projects/{id}/documents            # Uploaded documents
 GET    /api/projects/{id}/health               # Health score
-POST   /api/milestones                         # Update milestone status
+GET    /api/milestones/{id}                    # Project milestones (from schedule documents)
+POST   /api/milestones                         # Add a milestone (re-runs monitoring)
+PATCH  /api/milestones/{id}/{milestone_id}     # Record actual finish / status (re-runs monitoring)
 GET    /api/compliance/{id}                    # CIDB compliance result
 POST   /api/reports/{id}/generate              # Generate PDF + XLSX reports
 GET    /api/reports/{id}/download/{pdf|xlsx}   # Download a report
