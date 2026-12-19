@@ -9,6 +9,7 @@ An AI assistant for Malaysian construction projects: it reads contracts, permit 
 
 <p>
   <a href="https://buildora-demo.vercel.app"><img src="https://img.shields.io/badge/Live_demo-buildora--demo.vercel.app-f97316?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo: buildora-demo.vercel.app"></a>
+  <a href="https://youtu.be/gdUU8apk978"><img src="https://img.shields.io/badge/Video-Watch_on_YouTube-ff0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Video: watch on YouTube"></a>
   <img src="https://img.shields.io/badge/UM_Hackathon_2026-Finalist%2C_16th_overall-1c1b18?style=for-the-badge" alt="UM Hackathon 2026: Finalist, 16th overall">
   <img src="https://img.shields.io/badge/Tests-51_passing-2ea44f?style=for-the-badge" alt="Tests 51 passing">
 </p>
@@ -50,6 +51,11 @@ An AI assistant for Malaysian construction projects: it reads contracts, permit 
 Construction project managers track milestones across WhatsApp groups, copy figures into Excel and fill CIDB permit forms by hand. The team's pitch deck cites 74% of Malaysian projects missing their deadline, about 40% of a project manager's time going on admin, and 60–70% of CIDB permit submissions rejected the first time. Buildora takes the documents a project already has and turns them into extracted facts, a live schedule, a compliance checklist, alerts and reports, using a pipeline of five agents. Anything it cannot find in the documents is shown as "not found" rather than guessed.
 
 **Try it: [buildora-demo.vercel.app](https://buildora-demo.vercel.app)**. It opens on two sample projects, with a short intro and a guided tour. The agents' results are replayed from recordings of the real backend; the project chat is live on free AI models. Uploads and edits are switched off, and nothing is stored.
+
+<p align="center">
+  <a href="https://youtu.be/gdUU8apk978"><img src="docs/readme/video.jpg" width="640" alt="Watch the 40-second Buildora video on YouTube"></a><br>
+  <sub>40-second walkthrough: the five agents, the problem, and a real run on the Eco-Green sample project.</sub>
+</p>
 
 The state submitted to the hackathon is tagged [`hackathon-submission`](https://github.com/Azimlearning/Buildora/tree/hackathon-submission) (26 April 2026). `main` has since had fixes and the hosted demo added. Repository: [github.com/Azimlearning/Buildora](https://github.com/Azimlearning/Buildora)
 
