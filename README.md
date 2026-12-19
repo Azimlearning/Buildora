@@ -1,258 +1,247 @@
-<img src="frontend/public/favicon.svg" width="56" alt="Buildora mark" />
+<div align="center">
+
+<img src="docs/readme/logo.svg" width="120" alt="Buildora logo">
 
 # Buildora.
 
-[![Live demo](https://img.shields.io/badge/Live%20demo-buildora--demo.vercel.app-f97316)](https://buildora-demo.vercel.app)
+**Upload the paperwork. Five agents do the rest.**<br>
+An AI assistant for Malaysian construction projects: it reads contracts, permit applications and schedules, watches delays and costs, checks CIDB / DBKL compliance, raises alerts and writes the reports.
 
-> **AI-powered construction project management platform for Malaysian construction projects.**
-> Built for UM Hackathon 2026 — automated compliance, monitoring, and reporting across a 5-agent pipeline.
+<p>
+  <a href="https://buildora-demo.vercel.app"><img src="https://img.shields.io/badge/Live_demo-buildora--demo.vercel.app-f97316?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo: buildora-demo.vercel.app"></a>
+  <img src="https://img.shields.io/badge/UM_Hackathon_2026-Finalist%2C_16th_overall-1c1b18?style=for-the-badge" alt="UM Hackathon 2026: Finalist, 16th overall">
+  <img src="https://img.shields.io/badge/Tests-51_passing-2ea44f?style=for-the-badge" alt="Tests 51 passing">
+</p>
+
+<sub>built with</sub>
+
+<p>
+  <img src="https://img.shields.io/badge/React_19-20232a?style=flat&logo=react&logoColor=61dafb" alt="React 19">
+  <img src="https://img.shields.io/badge/Vite_8-646cff?style=flat&logo=vite&logoColor=white" alt="Vite 8">
+  <img src="https://img.shields.io/badge/Tailwind_CSS_4-06b6d4?style=flat&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Python_3.10%2B-3776ab?style=flat&logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Pydantic_v2-e92063?style=flat&logo=pydantic&logoColor=white" alt="Pydantic v2">
+  <img src="https://img.shields.io/badge/LangGraph-1c3c3c?style=flat&logo=langchain&logoColor=white" alt="LangGraph">
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Z.AI_GLM-1c1b18?style=flat" alt="Z.AI GLM">
+  <img src="https://img.shields.io/badge/OpenRouter-6467f2?style=flat" alt="OpenRouter">
+  <img src="https://img.shields.io/badge/OpenAI-412991?style=flat&logo=openai&logoColor=white" alt="OpenAI">
+  <img src="https://img.shields.io/badge/Firebase-ffca28?style=flat&logo=firebase&logoColor=black" alt="Firebase">
+  <img src="https://img.shields.io/badge/Telegram_Bot-26a5e4?style=flat&logo=telegram&logoColor=white" alt="Telegram Bot">
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/pytest-0a9edc?style=flat&logo=pytest&logoColor=white" alt="pytest">
+  <img src="https://img.shields.io/badge/Vercel-000000?style=flat&logo=vercel&logoColor=white" alt="Vercel">
+</p>
+
+<sub>UM Hackathon 2026 · AI for Malaysian construction · Team DANG WANGI (team 29)</sub>
+
+</div>
 
 ---
 
-## 📄 Submission Documents
+Construction project managers track milestones across WhatsApp groups, copy figures into Excel and fill CIDB permit forms by hand. The team's pitch deck cites 74% of Malaysian projects missing their deadline, about 40% of a project manager's time going on admin, and 60–70% of CIDB permit submissions rejected the first time. Buildora takes the documents a project already has and turns them into extracted facts, a live schedule, a compliance checklist, alerts and reports, using a pipeline of five agents. Anything it cannot find in the documents is shown as "not found" rather than guessed.
 
-All hackathon submission documents are in the [`Submission_documents/`](./Submission_documents/) folder:
+**Try it: [buildora-demo.vercel.app](https://buildora-demo.vercel.app)**. It opens on two sample projects, with a short intro and a guided tour. The agents' results are replayed from recordings of the real backend; the project chat is live on free AI models. Uploads and edits are switched off, and nothing is stored.
 
-| Document | File |
-|----------|------|
-| 📑 **Slides (Pitch Deck, PDF)** | [`Buildora AI for Malaysia Construction..pdf`](./Submission_documents/Buildora%20AI%20for%20Malaysia%20Construction..pdf) |
-| 📋 **PRD** *(Product Requirements Document)* | [`Buildora_PRD_latest.docx.pdf`](./Submission_documents/Buildora_PRD_latest.docx.pdf) |
-| 🏛️ **SAD** *(System Analysis Document)* | [`Buildora_System_Analysis_Document_latest.docx.pdf`](./Submission_documents/Buildora_System_Analysis_Document_latest.docx.pdf) |
-| 🧪 **QATD** *(QA & Testing Document)* | [`Buildora_QA_Testing_Document_latest.docx.pdf`](./Submission_documents/Buildora_QA_Testing_Document_latest.docx.pdf) |
+The state submitted to the hackathon is tagged [`hackathon-submission`](https://github.com/Azimlearning/Buildora/tree/hackathon-submission) (26 April 2026). `main` has since had fixes and the hosted demo added. Repository: [github.com/Azimlearning/Buildora](https://github.com/Azimlearning/Buildora)
 
----
+## Run it locally
 
-## 🌐 Hosted demo
-
-**[buildora-demo.vercel.app](https://buildora-demo.vercel.app)**: the real interface with two sample projects. The agents' results
-(extraction, schedule alerts, CIDB compliance, reports) are replayed from recordings of the real backend; the project chat
-is live on free AI models (rate-limited). Nothing a visitor does is stored. A short intro and a guided tour open on the first
-visit. How it is built and re-recorded: [`demo/README.md`](./demo/README.md).
-
----
-
-## 🚀 Quick Start
-
-**Prerequisites:** Python 3.10+, Node.js 20+, a Firebase project (service-account JSON), and optionally
-[Tesseract OCR](https://github.com/tesseract-ocr/tesseract) for scanned PDFs.
+Requirements: Python 3.10+, Node.js 20.19+. Optional: [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) for scanned PDFs and images. With no keys at all it runs on a local JSON database and rule-based extraction (`GLM_FALLBACK_MODE=true`).
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Azimlearning/Buildora.git
-cd Buildora
-
-# 2. Set up environment
-cp .env.example .env
-# Edit .env with your keys (see Environment Variables below)
-# Put your Firebase service-account file at ./firebase-credentials.json
-
-# 3. Install backend dependencies
+git clone https://github.com/Azimlearning/Buildora && cd Buildora
+cp .env.example .env                                    # every variable is explained inside
 pip install -r requirements.txt
-
-# 4. Start Backend (Terminal 1) — run from the project root
-uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
-
-# 5. Start Frontend (Terminal 2)
-cd frontend
-npm install
-npm run dev
+uvicorn backend.main:app --reload --port 8000           # API, from the repo root
+cd frontend && npm install && npm run dev               # web app
 ```
 
-| Service | URL |
-|---------|-----|
-| Frontend | http://localhost:5173 |
-| Backend API | http://localhost:8000 |
-| Swagger Docs | http://localhost:8000/docs |
+Open <http://localhost:5173> (API docs at <http://localhost:8000/docs>). Try it with the sample documents in `Ref documents/test docs/`. For the real services, put a Firebase service-account file at `./firebase-credentials.json` and fill in `GLM_API_KEY`, `OPENROUTER_API_KEY` (free models) or `OPENAI_API_KEY`, and optionally the Telegram token.
 
-**Run the tests** (from the project root): `python -m pytest` (fully offline: mock database, no Telegram/OpenAI calls)
+## What it does
 
-> No GLM key? Set `GLM_FALLBACK_MODE=true` and Agent A uses rule-based extraction instead.
+| | |
+|---|---|
+| **Reads your documents** | Upload PDF, DOCX, images or pasted text. Agent A pulls out the contractor, client, location, dates, contract value, CIDB grade and registration number, and the milestone table. |
+| **Shows the agents working** | A live progress window with the five agents, each reporting what it actually found, step by step. |
+| **Tracks the schedule** | Milestones from the schedule document, planned against actual. Delays over 3 days and cost overruns over 8% become alerts. Record a finish date and the alerts and health score update at once. |
+| **Raises alerts** | Agent D turns schedule, cost and compliance problems into prioritised alerts, and can send a summary to Telegram. |
+| **Checks CIDB / DBKL compliance** | Agent C scores the submission against the 22-item planning-permission checklist, grouped by section, matching English and Malay document names, and checks the contractor's grade against the project value. |
+| **Writes the reports** | Agent E produces an executive-summary PDF, an Excel cost tracker and the CIDB stage checklists, all from the project's own data. |
+| **Answers questions** | A chat that knows the project's facts, compliance gaps, milestones and alerts. It runs on OpenRouter's free models, or OpenAI. |
+| **Scores project health** | One 0–100 score: schedule 40%, cost 35%, compliance 25%. When no spend is recorded, cost says so instead of guessing. |
 
-> **Docker:** `docker-compose.yml` and the Dockerfiles are early scaffolding and are not maintained
-> (they reference Postgres/Redis/MinIO, which the app no longer uses). Use the local setup above.
+## Architecture
 
----
+<p align="center">
+  <img src="docs/readme/architecture.png" width="860" alt="Architecture: the React app calls FastAPI; uploads start a LangGraph pipeline of five agents that write to Firebase; chat goes to OpenRouter or OpenAI">
+</p>
 
-## 👥 Team Members & Responsibilities
+<details>
+<summary>Diagram source (Mermaid)</summary>
 
-| Member | Component | Branch |
-|--------|-----------|--------|
-| **[Azim (Chip)](https://github.com/Azimlearning)** | Backend + Orchestrator + Agent A | `azim` |
-| **[Farah](https://github.com/farahjayy)** | Frontend + Agent D + UI/UX | `farah` |
-| **[Khaidhir](https://github.com/Aidirrr)** | Firebase + Agent B (Monitor) | `khaidhir` |
-| **[Harry](https://github.com/hafizmnazman)** | Agent E (Alerts) + CIDB data | `development` |
-| **Aliasya** | Agent C (Compliance logic) | `aliasya` |
-
----
-
-## 🏛️ Architecture
-
-```
-PM Browser → React Frontend → FastAPI Backend → LangGraph Orchestrator
-                                                        ↓
-                        ┌───────────────────────────────┼────────────────────┐
-                        ↓                               ↓                    ↓
-                    Agent A                         Agent B             Agent C
-                (Doc Reader)                      (Monitor)          (Compliance)
-                        ↓                               ↓                    ↓
-                        └───────────────────────── Agent D ──────────── Agent E
-                                                  (Alerts)             (Reports)
-                                                      ↓                    ↓
-                                                  Telegram            PDF + XLSX
-                                                      └──── Firebase ──────┘
-```
-
----
-
-## 🤖 System Components
-
-| Agent | Role | Key Tech |
-|-------|------|----------|
-| **Agent A** | PDF/DOCX parsing & field extraction | pdfplumber, PyMuPDF, Tesseract OCR, python-docx, Z.AI GLM |
-| **Agent B** | Delay & cost variance monitoring (>3 days, >8%) | Firebase Realtime DB |
-| **Agent C** | CIDB / DBKL compliance scoring | Rule-based checklist + GLM fallback |
-| **Agent D** | Alerts & reminders | Telegram Bot API |
-| **Agent E** | Report generation — branded PDF + XLSX | ReportLab, OpenPyXL |
-| **Orchestrator** | LangGraph state machine coordinating all 5 agents | LangGraph |
-| **Chat** | AI assistant for project Q&A | OpenAI (`OPENAI_CHAT_MODEL`, default gpt-3.5-turbo) |
-
-**In the app:** upload documents → watch the five agents work live (each agent is a little hard-hat mascot) →
-**Overview** (health, compliance, alerts, schedule at a glance) · **Schedule** (milestones, record actual finish dates) ·
-**Alerts** · **Compliance** (DBKL/CIDB checklist by section) · **Reports** (PDF summary + Excel cost tracker) · **Chat**.
-
-**Databases:**
-- **Firebase Firestore** — Project records & metadata
-- **Firebase Realtime Database** — Shared inter-agent state store
-- **Firebase Storage** — Document storage
-
----
-
-## 🗂️ Project Structure
-
-```
-Buildora/
-├── backend/
-│   ├── agents/
-│   │   ├── agent_a/         # Doc reader & field extractor
-│   │   ├── agent_b/         # Project monitor
-│   │   ├── agent_c/         # Compliance checker
-│   │   ├── agent_d/         # Alerts & Telegram
-│   │   ├── agent_e/         # PDF + XLSX report generator
-│   │   ├── contracts.py     # Shared state & agent I/O types
-│   │   └── orchestrator.py  # LangGraph pipeline
-│   ├── api/                 # REST endpoints (upload, projects, reports, chat, ...)
-│   ├── core/                # Config, Firebase, GLM and storage clients
-│   └── tests/               # pytest suite
-├── frontend/
-│   └── src/
-│       ├── components/      # UI components (Chat, Pipeline, Reports...)
-│       ├── pages/           # Home, Project pages
-│       └── api/             # API client
-├── Submission_documents/    # 📋 Hackathon deliverables (slides, PRD, SAD, QATD)
-├── Ref documents/           # Planning docs, quickstart, testing notes, sample documents
-├── knowledge_base.json      # CIDB domain knowledge
-├── requirements.txt         # Backend dependencies
-└── .env.example             # Environment variable template
+```text
+flowchart TB
+    subgraph web["Browser · React 19 · frontend/"]
+        ui["Projects · Overview · Schedule<br/>Alerts · Compliance<br/>Reports · Chat"]
+    end
+    subgraph api["FastAPI · backend/api/"]
+        up["upload + progress"]
+        rest["projects · milestones<br/>compliance · reports · chat"]
+    end
+    subgraph pipe["LangGraph pipeline"]
+        direction LR
+        A["A Reader"] --> B["B Monitor"] --> D["D Alerts"] --> C["C CIDB"] --> E["E Reports"]
+    end
+    fs[("Firebase")]
+    glm["Z.AI GLM"]
+    tg["Telegram Bot"]
+    llm["OpenRouter"]
+    ui -- "REST" --> rest
+    ui -- "upload + SSE" --> up
+    up --> pipe
+    pipe --> fs
+    pipe -.-> glm
+    pipe -.-> tg
+    rest --> fs
+    rest -- "chat" --> llm
 ```
 
----
+</details>
 
-## 🔑 Environment Variables
+The pipeline runs A → B → D → C → E as a LangGraph state machine, and each agent's result is streamed to the browser as it finishes. The web app, the reports and the chat all read the same stored project record.
 
-Copy `.env.example` to `.env` and fill in:
+## Verified results
 
-```env
-# Z.AI (GLM) — field extraction
-GLM_API_KEY=your_key_here
-GLM_API_URL=https://api.z.ai/api/paas/v4/chat/completions
-GLM_MODEL=glm-4-flash
-GLM_FALLBACK_MODE=false      # true = skip GLM, use rule-based extraction
+Run on 19 December 2026.
 
-# Firebase
-FIREBASE_PROJECT_ID=your-project-id
-FIREBASE_CREDENTIALS=./firebase-credentials.json
-FIREBASE_STORAGE_BUCKET=your-project-id.appspot.com
+| What | Result |
+|---|---|
+| Backend test suite | **51 passing**, fully offline (`python -m pytest`, about 10 s): mock database, no Telegram or AI calls |
+| Sample projects, rule-based mode | Both sets yield contractor, client, location, dates, contract value, CIDB registration and **5 milestones** each; the deliberately late milestone (5 days) is flagged |
+| Hosted demo | Live-site checks pass on desktop and phone; the 9-chapter, 23-step tour completes at both sizes, whether you press Next or the highlighted controls |
 
-# OpenAI (Chat feature)
-OPENAI_API_KEY=your_key_here
+## Honest limits
 
-# Telegram (Agent D alerts, optional)
-TELEGRAM_BOT_TOKEN=your_token
-TELEGRAM_CHAT_ID=your_chat_id
+These numbers show the app works on the two sample document sets, not that it is accurate on every Malaysian construction document. The sample documents are dummy files written for testing; the demo's results were recorded in rule-based mode (regular expressions tuned on them), and the GLM path is not what the demo shows. Compliance matching looks at document names and extracted labels against curated English and Malay phrases for the planning-permission checklist (stage P2-KM); it does not read a document to confirm it is complete or valid, and other stages are only roughly covered. The health score is a fixed weighting, not validated against real project outcomes. The 74% / 40% / 60–70% figures come from the team's submission deck and were not re-checked here. The free chat models can be slow or busy, and the hosted demo limits each visitor to a few questions. `docker-compose.yml` and the Dockerfiles are early scaffolding and are not maintained.
 
-# Demo only: show sample alerts when a project has none
-USE_DEMO_ALERTS=false
+## Tests
+
+| What | Command |
+|---|---|
+| Backend (agents, API, reports, chat, pipeline progress) | `python -m pytest` |
+| Frontend build | `cd frontend && npm run build` |
+| Frontend lint | `cd frontend && npm run lint` (20 findings: 13 in older components that were not restructured, 7 in the vendored tour script `public/onboarding/ob-tour.js`) |
+
+## Deployment
+
+The hosted demo is the `frontend/` folder on Vercel (project `buildora`, Git-connected: every push to `main` redeploys). It is built with `VITE_DEMO=1`, replays the recordings in `frontend/demo-data/` through `frontend/api/demo.ts`, and answers chat in `frontend/api/chat.ts` with per-visitor rate limits. How it works and how to re-record it: [`demo/README.md`](demo/README.md). The full backend is not hosted; run it locally as above.
+
+<details>
+<summary>API endpoints</summary>
+
+```text
+POST   /api/upload                              upload documents and start the agent pipeline
+GET    /api/agent-stream/{job_id}               live pipeline progress (server-sent events)
+GET    /api/projects                            list projects            POST /api/projects  create
+GET    /api/projects/{id}                       details and health       DELETE /api/projects/{id}
+GET    /api/projects/{id}/alerts                alerts
+GET    /api/projects/{id}/documents             documents with what was extracted from each
+GET    /api/milestones/{id}                     milestones
+POST   /api/milestones                          add a milestone (re-runs monitoring)
+PATCH  /api/milestones/{id}/{milestone_id}      record actual finish or status
+GET    /api/compliance/{id}                     CIDB / DBKL compliance result
+GET    /api/notifications/{id}                  notifications
+POST   /api/reports/{id}/generate               generate the PDF and Excel reports
+GET    /api/reports/{id}/download/{pdf|xlsx}    download a report
+POST   /api/chat                                project assistant
 ```
 
-If the frontend talks to an API that isn't on `localhost:8000`, set `VITE_API_BASE_URL` in `frontend/.env.local`.
+</details>
 
----
+<details>
+<summary>Troubleshooting</summary>
 
-## 🌐 API Endpoints
+- **Backend won't start:** run `uvicorn backend.main:app` from the repository root, not from `backend/`.
+- **No Firebase credentials:** with `DEBUG=true` the backend falls back to a local `mock_db.json` (git-ignored).
+- **GLM returns 401:** set `GLM_FALLBACK_MODE=true` to use rule-based extraction.
+- **Chat says it isn't configured or the key was rejected:** add a valid `OPENROUTER_API_KEY` (free models) or `OPENAI_API_KEY` to `.env` and restart.
 
-Full interactive docs at `/docs`. Main routes:
+</details>
 
-```
-GET    /                                       # Health check
-POST   /api/upload                             # Upload documents and start the agent pipeline
-GET    /api/agent-stream/{job_id}              # Server-sent events: live pipeline progress
-GET    /api/projects                           # List projects
-POST   /api/projects                           # Create project
-GET    /api/projects/{id}                      # Project details
-DELETE /api/projects/{id}                      # Delete project
-GET    /api/projects/{id}/alerts               # Monitoring alerts
-GET    /api/projects/{id}/documents            # Uploaded documents
-GET    /api/projects/{id}/health               # Health score
-GET    /api/milestones/{id}                    # Project milestones (from schedule documents)
-POST   /api/milestones                         # Add a milestone (re-runs monitoring)
-PATCH  /api/milestones/{id}/{milestone_id}     # Record actual finish / status (re-runs monitoring)
-GET    /api/compliance/{id}                    # CIDB compliance result
-POST   /api/reports/{id}/generate              # Generate PDF + XLSX reports
-GET    /api/reports/{id}/download/{pdf|xlsx}   # Download a report
-POST   /api/chat                               # AI project assistant
-GET    /api/notifications/{id}                 # Project notifications
-POST   /api/kb/query                           # Query the CIDB knowledge base
-```
+## Repository layout
 
----
-
-## 🛠️ Tech Stack
-
-**Backend:** FastAPI · Python 3.10+ · LangGraph · pdfplumber · PyMuPDF · Tesseract OCR · ReportLab · OpenPyXL · Z.AI GLM · OpenAI
-
-**Frontend:** React 19 · Vite 8 · Tailwind CSS 4 · React Router 7 · lucide-react
-
-**Infrastructure:** Firebase (Firestore · Realtime DB · Storage)
-
----
-
-## 🐛 Troubleshooting
-
-**Backend won't start:**
-```bash
-# Make sure you're running from the project ROOT, not /backend
-uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+```text
+backend/
+  agents/        the five agents (agent_a ... agent_e), contracts.py, orchestrator.py (LangGraph)
+  api/           FastAPI routers: upload, projects, milestones, compliance, notifications, reports, chat
+  core/          settings, Firebase and GLM clients, storage, clock helper
+  tests/         pytest suite (runs offline)
+frontend/
+  src/           React app: pages/, components/ (incl. brand/ for the logo and agent mascots), api/, demo/
+  api/ demo-server/ demo-data/ vercel.json   the hosted demo (replay + live chat)
+demo/            how the hosted demo is recorded and deployed
+docs/readme/     logo and pictures used in this README
+Ref documents/   planning notes, quickstart, sample documents (test docs/) and screenshots
+Submission_documents/   the hackathon deliverables
+knowledge_base.json     CIDB domain knowledge used by chat
+chatbot.py       early standalone chatbot prototype (not used by the app)
 ```
 
-**Firebase connection errors:**
-- Confirm `firebase-credentials.json` is in the project root
-- Check `FIREBASE_PROJECT_ID` in `.env` matches your Firebase project
+## Documentation
 
-**GLM API 401 errors:**
-- Your key was likely activated via Google/GitHub SSO instead of the invitation email
-- Use another team member's activation link, or set `GLM_FALLBACK_MODE=true`
+| Doc | What's in it |
+|---|---|
+| [`Submission_documents/Buildora AI for Malaysia Construction..pdf`](<Submission_documents/Buildora AI for Malaysia Construction..pdf>) | The pitch deck |
+| [`Submission_documents/Buildora_PRD_latest.docx.pdf`](Submission_documents/Buildora_PRD_latest.docx.pdf) | Product requirements |
+| [`Submission_documents/Buildora_System_Analysis_Document_latest.docx.pdf`](Submission_documents/Buildora_System_Analysis_Document_latest.docx.pdf) | System analysis |
+| [`Submission_documents/Buildora_QA_Testing_Document_latest.docx.pdf`](Submission_documents/Buildora_QA_Testing_Document_latest.docx.pdf) | QA and testing |
+| [`demo/README.md`](demo/README.md) | The hosted demo: what is replayed, limits, re-recording, deploying |
+| [`Ref documents/QUICKSTART.md`](<Ref documents/QUICKSTART.md>) · [`TESTING.md`](<Ref documents/TESTING.md>) · [`PLAN.md`](<Ref documents/PLAN.md>) | Hackathon-time setup, testing and planning notes (some details predate later changes) |
+| [`.env.example`](.env.example) | Every setting, with comments |
 
-**Chat says the assistant isn't configured:**
-- Add `OPENAI_API_KEY` to `.env` and restart the backend
+## Screens
 
----
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/home.jpg" alt="The Projects page with two sample projects, each showing health and CIDB compliance"><br><sub><b>Projects.</b> Health and CIDB compliance at a glance.</sub></td>
+    <td width="50%"><img src="docs/readme/pipeline.jpg" alt="The AI Agent Pipeline window with five hard-hat mascots and their live log"><br><sub><b>The crew at work.</b> Five agents, each reporting what it really found.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/overview.jpg" alt="Project overview with summary tiles and extracted project details"><br><sub><b>Overview.</b> Health, compliance, alerts, schedule, and what Agent A read.</sub></td>
+    <td width="50%"><img src="docs/readme/schedule.jpg" alt="Schedule tab listing milestones with planned and actual dates and late badges"><br><sub><b>Schedule.</b> Planned against actual, with days late.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/alerts.jpg" alt="Alerts tab with critical schedule delay and missing-document alerts"><br><sub><b>Alerts.</b> Prioritised, with what happened and what to do.</sub></td>
+    <td width="50%"><img src="docs/readme/compliance.jpg" alt="Compliance tab with the score and the checklist grouped by section"><br><sub><b>Compliance.</b> The planning-permission checklist by section.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/reports.jpg" alt="Reports tab with the PDF report, Excel cost tracker and CIDB documents"><br><sub><b>Reports.</b> Executive PDF, Excel tracker and CIDB checklists.</sub></td>
+    <td width="50%"><img src="docs/readme/chat.jpg" alt="Project chat answering which milestones are late, with the model named"><br><sub><b>Chat.</b> Answers from the project's own data, naming the model.</sub></td>
+  </tr>
+</table>
 
-## 📜 License
+## Team: DANG WANGI
 
-Proprietary — UM Hackathon 2026
+<table>
+  <tr>
+    <td align="center" width="20%"><img src="docs/readme/azim.png" width="140" alt="Fakhrul Azim"><br><b><a href="https://github.com/Azimlearning">Fakhrul Azim</a></b><br><sub>Backend, orchestrator, Agent A</sub></td>
+    <td align="center" width="20%"><img src="docs/readme/farah.png" width="140" alt="Nur Farah Ahmad Nazri"><br><b><a href="https://github.com/farahjayy">Nur Farah Ahmad Nazri</a></b><br><sub>Frontend, Agent D, UI/UX</sub></td>
+    <td align="center" width="20%"><img src="docs/readme/khaidhir.png" width="140" alt="Muhammad Khaidhir bin Mohd Razin"><br><b><a href="https://github.com/Aidirrr">Muhammad Khaidhir bin Mohd Razin</a></b><br><sub>Firebase, Agent B</sub></td>
+    <td align="center" width="20%"><img src="docs/readme/harry.png" alt="Hafiz Azman"><br><b><a href="https://github.com/hafizmnazman">Hafiz Azman (Harry)</a></b><br><sub>Agent E, CIDB data</sub></td>
+    <td align="center" width="20%"><img src="docs/readme/aliasya.png" alt="Aliasya"><br><b><a href="https://github.com/aliasya">Aliasya Hira</a></b><br><sub>Agent C, compliance logic</sub></td>
+  </tr>
+</table>
 
-## 💬 Support
+## Licence
 
-- Architecture questions → Check `Ref documents/`
-- Git issues → Ask Azim
-- Bugs → Open a GitHub Issue
+No open-source licence has been chosen yet, so all rights are reserved: © 2026 Team DANG WANGI.
