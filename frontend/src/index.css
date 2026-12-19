@@ -46,6 +46,16 @@
   box-sizing: border-box;
 }
 
+/* Hosted-demo onboarding (public/onboarding/ob-tour.css) in Buildora's colours.
+   html:root outranks the engine's own :root defaults, which load later. */
+html:root {
+  --ob-primary: #c2410c;
+  --ob-accent: #f97316;
+  --ob-panel-a: #1c1b18;
+  --ob-panel-b: #7c2d12;
+  --ob-launcher-bg: #1c1b18;
+}
+
 /* ── Agent mascots ─────────────────────────────────────────── */
 .mascot__body, .mascot__tool { transform-box: fill-box; transform-origin: 50% 100%; }
 .mascot--running .mascot__body { animation: mascot-bob 0.9s ease-in-out infinite; }

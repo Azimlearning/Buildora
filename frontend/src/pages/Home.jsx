@@ -37,7 +37,7 @@ function timeAgo(iso) {
   return new Date(t).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function ProjectCard({ p, onOpen, onDelete }) {
+function ProjectCard({ p, onOpen, onDelete, tourTarget }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const compliance = p.compliance_score?.score;
@@ -56,6 +56,7 @@ function ProjectCard({ p, onOpen, onDelete }) {
     <div
       role="link"
       tabIndex={0}
+      data-tour={tourTarget}
       onClick={() => onOpen(p.id)}
       onKeyDown={(e) => { if (e.key === 'Enter') onOpen(p.id); }}
       aria-label={`Open project ${p.name}`}
@@ -157,6 +158,13 @@ export default function Home() {
       return recency(b) - recency(a);
     });
 
+  // Hosted demo: open a sample project and replay its recorded pipeline run
+  const handleSample = (sample) => {
+    sessionStorage.setItem(`job_${sample.projectId}`, sample.jobId);
+    setIsModalOpen(false);
+    navigate(`/project/${sample.projectId}`);
+  };
+
   const handleCreateProject = async (files, projectTitle) => {
     if (!files || files.length === 0) return;
     setUploadError(null);
@@ -188,7 +196,7 @@ export default function Home() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative">
+            <div className="relative" data-tour="projects-tools">
               <Search className="w-4 h-4 text-[#8a8784] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <label htmlFor="project-search" className="sr-only">Search projects</label>
               <input
@@ -213,6 +221,7 @@ export default function Home() {
               <option value="health">Health score</option>
             </select>
             <button
+              data-tour="new-project"
               onClick={() => setIsModalOpen(true)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#f97316] text-white text-sm font-semibold hover:bg-[#ea6c0a] transition-colors cursor-pointer"
             >
@@ -260,8 +269,8 @@ export default function Home() {
           <p className="text-sm text-[#6b6860] py-10 text-center">No projects match “{searchQuery}”.</p>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
-            {filteredProjects.map((p) => (
-              <ProjectCard key={p.id} p={p} onOpen={(pid) => navigate(`/project/${pid}`)} onDelete={handleDeleteProject} />
+            {filteredProjects.map((p, i) => (
+              <ProjectCard key={p.id} p={p} tourTarget={i === 0 ? 'project-card' : undefined} onOpen={(pid) => navigate(`/project/${pid}`)} onDelete={handleDeleteProject} />
             ))}
           </div>
         )}
@@ -271,6 +280,7 @@ export default function Home() {
         isOpen={isModalOpen}
         onClose={() => { if (!uploading) { setIsModalOpen(false); setUploadError(null); } }}
         onContinue={handleCreateProject}
+        onSample={handleSample}
         projectName={null}
         uploading={uploading}
         error={uploadError}

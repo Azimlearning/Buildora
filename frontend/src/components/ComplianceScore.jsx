@@ -93,7 +93,7 @@ export default function ComplianceScore({ projectId, demoData }) {
   return (
     <div className="space-y-5 animate-fade-in">
       {/* Score display */}
-      <div className="card p-5">
+      <div className="card p-5" data-tour="compliance-score">
         <div className="flex items-center gap-3 mb-1">
           <Shield className="w-5 h-5 text-[#f97316]" />
           <h3 className="font-semibold text-[#1c1b18]">CIDB Compliance Score</h3>
@@ -116,7 +116,7 @@ export default function ComplianceScore({ projectId, demoData }) {
       </div>
 
       {/* Accordion checklist */}
-      <div className="space-y-2">
+      <div className="space-y-2" data-tour="compliance-sections">
         {(data.categories ?? []).map((cat, i) => (
           <CategoryAccordion key={i} category={cat} />
         ))}

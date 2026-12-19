@@ -60,3 +60,15 @@ def test_failure_is_reported(tmp_path):
     job = upload.job_tracker["job-fail"]
     assert job["status"] == "failed"
     assert any("boom" in e["log"] for e in job["agent_logs"])
+
+
+def test_stream_does_not_expose_server_paths():
+    from fastapi.testclient import TestClient
+    from backend.main import app
+
+    client = TestClient(app)
+    res = client.post("/api/upload", data={"project_title": "Leak Test"},
+                      files={"files": ("plan.txt", b"Project schedule", "text/plain")})
+    body = client.get(f"/api/agent-stream/{res.json()['job_id']}").text
+    assert "pipeline_complete" in body
+    assert "file_path" not in body and "storage_urls" not in body and "AppData" not in body

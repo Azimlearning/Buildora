@@ -132,6 +132,7 @@ function AddMilestone({ projectId, onSaved }) {
   if (!open) {
     return (
       <button
+        data-tour="add-milestone"
         onClick={() => setOpen(true)}
         className="inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-2 rounded-lg border border-[#e4e2dc] bg-white hover:border-[#f97316] hover:text-[#c2410c] transition-colors cursor-pointer"
       >
@@ -219,7 +220,7 @@ export default function SchedulePanel({ projectId, onChanged }) {
       </div>
 
       {sorted.length > 0 && (
-        <div className="card overflow-x-auto">
+        <div className="card overflow-x-auto" data-tour="schedule-table">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs font-semibold text-[#57544e] border-b border-[#e4e2dc]">

@@ -197,11 +197,20 @@ async def get_project_documents(project_id: str):
     """
     db = get_firestore_client()
 
-    # Try to get documents from DB
+    # Documents, each with what Agent A extracted from it (shown in the Sources preview)
     try:
         docs = await db.get_documents(project_id)
-        return {"documents": [{"id": d.get("id"), "name": d.get("filename", "Unknown"),
-                               "type": "document"} for d in docs]}
+        try:
+            extracted = await db.get_extracted_fields(project_id)
+        except Exception:
+            extracted = []
+        fields_by_doc = {e.get("document_id"): e.get("fields", {}) for e in extracted}
+        return {"documents": [{
+            "id": d.get("id"),
+            "name": d.get("filename", "Unknown"),
+            "type": "image" if str(d.get("filename", "")).lower().endswith((".png", ".jpg", ".jpeg")) else "document",
+            "fields": fields_by_doc.get(d.get("id"), {}),
+        } for d in docs]}
     except Exception:
         return {"documents": []}
 

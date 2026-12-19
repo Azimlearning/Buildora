@@ -169,7 +169,7 @@ export default function NotificationsPanel({ projectId }) {
   const highCount = notifications.filter(n => n.severity === 'high').length;
 
   return (
-    <div className="card overflow-hidden">
+    <div className="card overflow-hidden" data-tour="alerts-list">
       {/* Header */}
       <div
         className="flex items-center justify-between px-6 py-4 cursor-pointer select-none"

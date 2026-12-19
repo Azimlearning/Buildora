@@ -20,7 +20,14 @@ class Settings(BaseSettings):
     GLM_MODEL: str = "glm-5"  # Strong performance for document processing
     GLM_FALLBACK_MODE: bool = False  # True = skip GLM calls and use rule-based extraction
 
-    # OpenAI (project chat assistant)
+    # Project chat assistant: OpenRouter free models (preferred) or OpenAI
+    OPENROUTER_API_KEY: Optional[str] = None
+    # Free models only, tried in this order (groups of 4: 1 primary + 3 fallbacks per request)
+    OPENROUTER_MODELS: str = (
+        "nvidia/nemotron-3-ultra-550b-a55b:free,z-ai/glm-5.3:free,google/gemma-4-31b-it:free,"
+        "nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3.5-lightning:free,"
+        "google/gemma-4-26b-a4b-it:free,prime-intellect/intellect-4:free,openrouter/free"
+    )
     OPENAI_API_KEY: Optional[str] = None
     OPENAI_CHAT_MODEL: str = "gpt-3.5-turbo"
 

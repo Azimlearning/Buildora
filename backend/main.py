@@ -85,6 +85,19 @@ app.include_router(health.router, prefix="/api", tags=["health"])
 app.include_router(chat.router, prefix="/api", tags=["chat"])
 app.include_router(kb.router)
 
+def _result_summary(state: dict) -> dict:
+    """What the browser needs when the pipeline finishes. The full pipeline state holds
+    server file paths and internal storage URLs, so it is never sent to the client."""
+    compliance = state.get("compliance_score") or {}
+    return {
+        "project_id": state.get("project_id"),
+        "compliance_score": compliance.get("score") if isinstance(compliance, dict) else None,
+        "alerts": len(state.get("alerts") or []),
+        "reports": sorted((state.get("reports") or {}).keys()),
+        "errors": len(state.get("errors") or []),
+    }
+
+
 @app.get("/api/agent-stream/{jobId}")
 async def agent_stream(jobId: str):
     """SSE stream for agent updates — emits AgentPanel-compatible per-agent events.
@@ -141,7 +154,7 @@ async def agent_stream(jobId: str):
             for agent_id in agents_seen:
                 yield f"data: {json.dumps({'agent_id': agent_id, 'event': 'done'})}\n\n"
 
-            result = job.get("result", {})
+            result = _result_summary(job.get("result") or {})
             if status == "failed":
                 err = job.get("error", "Pipeline failed")
                 yield f"data: {json.dumps({'event': 'pipeline_error', 'message': err})}\n\n"
@@ -196,7 +209,7 @@ async def agent_stream(jobId: str):
                     if aid not in sent_done:
                         sent_done.add(aid)
                         yield f"data: {json.dumps({'agent_id': aid, 'event': 'done'})}\n\n"
-                result = job.get("result", {})
+                result = _result_summary(job.get("result") or {})
                 yield f"data: {json.dumps({'event': 'pipeline_complete', 'result': result})}\n\n"
                 break
 

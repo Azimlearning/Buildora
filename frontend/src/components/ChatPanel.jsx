@@ -4,6 +4,13 @@ import ReactMarkdown from 'react-markdown';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
 
+// "Try one" starters: each is answerable from the project's own data
+const SUGGESTIONS = [
+  'Which milestones are late, and by how much?',
+  'Which mandatory documents are still missing?',
+  'Summarise this project for a site meeting.',
+];
+
 export default function ChatPanel({
   collapsed,
   onToggleCollapse,
@@ -34,8 +41,8 @@ export default function ChatPanel({
     }
   }, [input]);
 
-  const handleSend = async () => {
-    const text = input.trim();
+  const handleSend = async (preset) => {
+    const text = (typeof preset === 'string' ? preset : input).trim();
     if (!text || isTyping) return;
 
     const userMsg = { role: 'user', text };
@@ -55,15 +62,18 @@ export default function ChatPanel({
         }),
       });
 
-      if (!res.ok) throw new Error('Chat API error');
-
-      const data = await res.json();
-      setMessages(prev => [...prev, { role: 'assistant', text: data.reply }]);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // Show the server's own words (e.g. the demo's rate-limit message)
+        throw new Error(data.detail || data.message || data.reply || `Chat error (${res.status})`);
+      }
+      setMessages(prev => [...prev, { role: 'assistant', text: data.reply, model: data.model }]);
     } catch (err) {
-      // Fallback: simple local response
       setMessages(prev => [...prev, {
         role: 'assistant',
-        text: `I couldn't connect to the AI service right now. Please make sure the backend is running and try again. (${err.message})`,
+        text: err.message?.startsWith('Failed to fetch')
+          ? "I couldn't reach the server. Please make sure the backend is running and try again."
+          : err.message,
       }]);
     } finally {
       setIsTyping(false);
@@ -75,7 +85,7 @@ export default function ChatPanel({
       <div className="w-10 h-full bg-[#1a1a1b] flex flex-col items-center py-4 border-l border-[#e4e2dc]">
         <button
           onClick={onToggleCollapse}
-          className="p-1 rounded hover:bg-white/10 text-[#6b6860] hover:text-white transition-colors"
+          className="p-1 rounded hover:bg-white/10 text-[#b5b2ad] hover:text-white transition-colors"
           aria-label="Expand Chat Panel"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -92,7 +102,7 @@ export default function ChatPanel({
           <button
             onClick={onToggleCollapse}
             className="p-1.5 rounded-md hover:bg-black/5 text-[#6b6860] transition-colors -ml-1.5"
-            aria-label="Collapse panel"
+            aria-label="Collapse Chat Panel"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -147,9 +157,25 @@ export default function ChatPanel({
                   </div>
                 )}
               </div>
+              {m.model && (
+                <span className="text-[10px] text-[#6b6860] mt-1 ml-1">Answered by {m.model.replace(/:free$/, '')}</span>
+              )}
             </div>
           </div>
         ))}
+        {messages.length === 1 && !isTyping && (
+          <div className="flex flex-wrap gap-2 pl-10" data-tour="chat-suggestions">
+            {SUGGESTIONS.map((q) => (
+              <button
+                key={q}
+                onClick={() => handleSend(q)}
+                className="text-xs px-3 py-1.5 rounded-full border border-[#e4e2dc] bg-white text-[#3f3d38] hover:border-[#f97316] hover:text-[#c2410c] transition-colors cursor-pointer text-left"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
         {isTyping && (
           <div className="flex gap-3">
             <div className="w-7 h-7 rounded-full bg-[#f97316]/15 border border-[#f97316]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -169,6 +195,7 @@ export default function ChatPanel({
       <div className="p-4 bg-white border-t border-[#e4e2dc]">
         <div className="relative flex items-end bg-[#f4f4f5] border border-[#e4e2dc] rounded-xl focus-within:border-[#f97316] focus-within:ring-1 focus-within:ring-[#f97316]/30 transition-all p-1">
           <textarea
+            data-tour="chat-input"
             ref={textareaRef}
             placeholder="Ask about your project…"
             value={input}

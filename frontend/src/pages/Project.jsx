@@ -117,7 +117,7 @@ function OverviewTab({ project, alerts, onOpenTab }) {
   return (
     <div className="space-y-6 animate-slide-up pb-8">
       {/* KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-tour="kpi-tiles">
         <StatTile label="Project health" value={`${Math.round(health)}`} sub="out of 100"
           tone={health >= 80 ? 'good' : health >= 60 ? 'warn' : 'bad'} />
         <StatTile label="CIDB compliance" value={compliance != null ? `${Math.round(compliance)}%` : '—'}
@@ -132,9 +132,9 @@ function OverviewTab({ project, alerts, onOpenTab }) {
       </div>
 
       {/* Details */}
-      <section className="card p-6" aria-labelledby="details-heading">
+      <section className="card p-6" aria-labelledby="details-heading" data-tour="project-details">
         <h3 id="details-heading" className="font-semibold text-lg text-[#1c1b18] font-outfit mb-4">Project details</h3>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-sm">
+        <dl className="grid grid-cols-2 gap-x-4 sm:gap-x-8 gap-y-4 text-sm">
           {details.map(({ label, value, wide }) => (
             <div key={label} className={`flex flex-col ${wide ? 'sm:col-span-2' : ''}`}>
               <dt className="text-xs font-semibold text-[#57544e]">{label}</dt>
@@ -152,7 +152,7 @@ function OverviewTab({ project, alerts, onOpenTab }) {
       </section>
 
       {/* Health */}
-      <section className="card p-6" aria-labelledby="health-heading">
+      <section className="card p-6" aria-labelledby="health-heading" data-tour="health-score">
         <h3 id="health-heading" className="font-semibold text-lg text-[#1c1b18] font-outfit mb-5">Health score</h3>
         <div className="flex flex-col md:flex-row items-center gap-10">
           <HealthRing score={health} />
@@ -207,7 +207,7 @@ export default function Project() {
       setProject(projectData);
       setAlerts(alertsData.alerts || []);
       if (docsData?.documents?.length) {
-        const docs = docsData.documents.map(d => ({ id: d.id || d.name, name: d.name, type: d.type || 'document' }));
+        const docs = docsData.documents.map(d => ({ id: d.id || d.name, name: d.name, type: d.type || 'document', fields: d.fields || {} }));
         sessionStorage.removeItem(`sources_${id}`); // the server list is now authoritative
         setSources(docs);
         setSelectedSources(docs.map(d => d.id));
@@ -234,6 +234,7 @@ export default function Project() {
         id: d.id || d.name,
         name: d.name,
         type: d.type || 'document',
+        fields: d.fields || {},
       }));
 
       try {
@@ -359,7 +360,7 @@ export default function Project() {
         <div className="flex-1 overflow-y-auto custom-scrollbar">
 
           {/* Project header */}
-          <div className="px-5 md:px-10 pt-5 pb-6 border-b border-[#e4e2dc] bg-white sticky top-0 z-10">
+          <div className="px-5 md:px-10 pt-5 pb-6 border-b border-[#e4e2dc] bg-white md:sticky md:top-0 z-10">
             <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-[#6b6860] mb-2">
               <Link to="/" className="hover:text-[#1c1b18] transition-colors">Projects</Link>
               <ChevronRight className="w-3 h-3" aria-hidden="true" />
@@ -374,6 +375,7 @@ export default function Project() {
                 <button
                   key={tab}
                   role="tab"
+                  data-tour={`tab-${tab.toLowerCase()}`}
                   aria-selected={activeTab === tab}
                   onClick={() => setActiveTab(tab)}
                   className={`pb-3 text-sm font-semibold transition-colors relative cursor-pointer whitespace-nowrap ${

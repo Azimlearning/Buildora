@@ -1,0 +1,202 @@
+{
+  "base": "http://localhost:8000",
+  "rewriteOrigins": [
+    "http://localhost:8000"
+  ],
+  "messages": {
+    "repo": "https://github.com/Azimlearning/Buildora",
+    "readonly": "This is the hosted demo: it replays what Buildora's agents produced for two sample projects, so it can't upload, edit or delete anything. Run Buildora locally to use your own documents.",
+    "notRecorded": "This hosted demo replays recorded results for the two sample projects, and that request wasn't one of them."
+  },
+  "pace": 0.6,
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/projects"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/327a0b0b-c969-4e90-a43f-ebfcd8dc1488"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/alerts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/documents"
+    },
+    {
+      "method": "GET",
+      "path": "/api/milestones/327a0b0b-c969-4e90-a43f-ebfcd8dc1488"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compliance/327a0b0b-c969-4e90-a43f-ebfcd8dc1488"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/327a0b0b-c969-4e90-a43f-ebfcd8dc1488"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/327a0b0b-c969-4e90-a43f-ebfcd8dc1488"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/pdf"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/xlsx"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/context/327a0b0b-c969-4e90-a43f-ebfcd8dc1488"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate/cibd",
+      "body": {
+        "doc_type": "pre_construction_checklist"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/cibd/pre_construction_checklist"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate/cibd",
+      "body": {
+        "doc_type": "during_construction_checklist"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/cibd/during_construction_checklist"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate/cibd",
+      "body": {
+        "doc_type": "handover_checklist"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/cibd/handover_checklist"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate/cibd",
+      "body": {
+        "doc_type": "compliance_report"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/cibd/compliance_report"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/08265249-1226-4df8-a231-b0521cf1539b"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/08265249-1226-4df8-a231-b0521cf1539b/alerts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/08265249-1226-4df8-a231-b0521cf1539b/documents"
+    },
+    {
+      "method": "GET",
+      "path": "/api/milestones/08265249-1226-4df8-a231-b0521cf1539b"
+    },
+    {
+      "method": "GET",
+      "path": "/api/compliance/08265249-1226-4df8-a231-b0521cf1539b"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/08265249-1226-4df8-a231-b0521cf1539b"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/08265249-1226-4df8-a231-b0521cf1539b"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/pdf"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/xlsx"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/context/08265249-1226-4df8-a231-b0521cf1539b"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate/cibd",
+      "body": {
+        "doc_type": "pre_construction_checklist"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/cibd/pre_construction_checklist"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate/cibd",
+      "body": {
+        "doc_type": "during_construction_checklist"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/cibd/during_construction_checklist"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate/cibd",
+      "body": {
+        "doc_type": "handover_checklist"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/cibd/handover_checklist"
+    },
+    {
+      "method": "POST",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate/cibd",
+      "body": {
+        "doc_type": "compliance_report"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/cibd/compliance_report"
+    }
+  ]
+}

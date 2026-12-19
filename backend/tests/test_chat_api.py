@@ -31,9 +31,9 @@ def test_chat_rejected_key_does_not_leak_key():
     )
     fake = MagicMock()
     fake.chat.completions.create = AsyncMock(side_effect=err)
-    settings = SimpleNamespace(OPENAI_API_KEY="sk-secret-1234", OPENAI_CHAT_MODEL="gpt-test")
+    settings = SimpleNamespace(OPENROUTER_API_KEY=None, OPENAI_API_KEY="sk-secret-1234", OPENAI_CHAT_MODEL="gpt-test")
     with patch("backend.api.chat.get_settings", return_value=settings), \
-         patch("backend.api.chat._openai_client", return_value=fake):
+         patch("backend.api.chat._client", return_value=fake):
         reply = client.post("/api/chat", json={"project_id": pid, "message": "hi"}).json()["reply"]
     assert "rejected" in reply
     assert "sk-secret" not in reply
@@ -41,3 +41,33 @@ def test_chat_rejected_key_does_not_leak_key():
 
 def test_chat_unknown_project_404():
     assert TestClient(app).post("/api/chat", json={"project_id": "nope", "message": "hi"}).status_code == 404
+
+
+def test_openrouter_uses_free_models_in_groups_and_falls_through():
+    client = TestClient(app)
+    pid = _project(client)
+    busy = openai.RateLimitError(
+        "busy", response=httpx.Response(429, request=httpx.Request("POST", "https://openrouter.ai")), body=None)
+    ok = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="M-02 is 5 days late."))],
+                         model="nvidia/nemotron-3.5-lightning:free")
+    fake = MagicMock()
+    fake.chat.completions.create = AsyncMock(side_effect=[busy, ok])
+    settings = SimpleNamespace(
+        OPENROUTER_API_KEY="or-test", OPENAI_API_KEY=None,
+        OPENROUTER_MODELS="a:free,b:free,c:free,d:free,paid/model,e:free,openrouter/free",
+    )
+    with patch("backend.api.chat.get_settings", return_value=settings), \
+         patch("backend.api.chat._client", return_value=fake):
+        res = client.post("/api/chat", json={"project_id": pid, "message": "Which milestone is late?"}).json()
+    assert res["reply"] == "M-02 is 5 days late."
+    first, second = (c.kwargs for c in fake.chat.completions.create.call_args_list)
+    assert first["model"] == "a:free" and first["extra_body"] == {"models": ["b:free", "c:free", "d:free"]}
+    # the paid model was dropped; second group = e:free + openrouter/free
+    assert second["model"] == "e:free" and second["extra_body"] == {"models": ["openrouter/free"]}
+
+
+def test_chat_context_contains_project_facts():
+    client = TestClient(app)
+    pid = _project(client)
+    prompt = client.get(f"/api/chat/context/{pid}").json()["system_prompt"]
+    assert "ABC Sdn Bhd" in prompt and "COMPLIANCE" in prompt

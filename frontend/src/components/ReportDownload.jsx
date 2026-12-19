@@ -118,13 +118,13 @@ function ReportCard({ type, icon: Icon, iconColor, title, description, status, o
 
 function CibdDocCard({ doc, projectId, generating, onGenerate, status }) {
   return (
-    <div className="flex items-center gap-4 p-4 rounded-xl border border-[#e4e2dc] bg-white hover:shadow-sm transition-shadow">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 rounded-xl border border-[#e4e2dc] bg-white hover:shadow-sm transition-shadow">
       <div className="w-9 h-9 rounded-lg bg-[#fff7ed] flex items-center justify-center flex-shrink-0"><doc.icon className="w-5 h-5 text-[#c2410c]" aria-hidden="true" /></div>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-[150px]">
         <p className="font-semibold text-sm text-[#1c1b18]">{doc.label}</p>
         <p className="text-[11px] text-[#6b6860] mt-0.5 truncate">{doc.desc}</p>
       </div>
-      <div className="flex-shrink-0">
+      <div className="flex-shrink-0 ml-auto">
         {status === 'generating' ? (
           <button disabled className="btn btn-ghost text-xs opacity-50 cursor-not-allowed flex items-center gap-1.5">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -185,11 +185,8 @@ export default function ReportDownload({ projectId, project }) {
     setReportStatus({ pdf: { status: 'generating' }, xlsx: { status: 'generating' } });
 
     try {
-      const res = await fetch(`${BASE}/api/reports/${projectId}/generate`, { 
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ project }),
-      });
+      // The server loads the project itself, so no body is needed
+      const res = await fetch(`${BASE}/api/reports/${projectId}/generate`, { method: 'POST' });
       if (!res.ok) throw new Error('Generation failed');
 
       // Poll for completion
@@ -251,7 +248,7 @@ export default function ReportDownload({ projectId, project }) {
       const res = await fetch(`${BASE}/api/reports/${projectId}/generate/cibd`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ doc_type: docKey, project }),
+        body: JSON.stringify({ doc_type: docKey }),
       });
       if (res.ok) {
         setCibdStatus(prev => ({ ...prev, [docKey]: 'ready' }));
@@ -281,7 +278,7 @@ export default function ReportDownload({ projectId, project }) {
       )}
 
       {/* Main reports */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-tour="report-cards">
         <ReportCard
           type="pdf"
           icon={FileText}
@@ -311,6 +308,7 @@ export default function ReportDownload({ projectId, project }) {
       {/* CIBD Documents */}
       <div className="card overflow-hidden">
         <div
+          data-tour="cidb-docs"
           className="flex items-center justify-between px-5 py-4 cursor-pointer select-none"
           onClick={() => setCibdExpanded(!cibdExpanded)}
         >

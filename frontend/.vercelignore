@@ -1,0 +1,8 @@
+# Never upload secrets or local build output to Vercel
+.env
+.env.*
+*.pem
+*credentials*.json
+*adminsdk*.json
+node_modules
+dist

@@ -1,0 +1,1 @@
+{"pdf":{"status":"ready","file_size":"6 KB","generated_at":"2026-12-19T09:41:01.544325Z"},"xlsx":{"status":"ready","file_size":"7 KB","generated_at":"2026-12-19T09:41:01.561124Z"}}

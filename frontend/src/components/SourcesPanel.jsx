@@ -1,6 +1,67 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Search, FileText, Image as ImageIcon, X, Plus } from 'lucide-react';
 
+const FIELD_LABELS = [
+  ['project_name', 'Project'], ['contractor', 'Contractor'], ['client', 'Client'],
+  ['cidb_registration', 'CIDB registration'], ['cidb_grade', 'CIDB grade'], ['location', 'Location'],
+  ['contract_value', 'Contract value'], ['start_date', 'Start date'], ['end_date', 'Completion date'],
+  ['project_type', 'Project type'], ['scope', 'Scope'],
+];
+
+function DocumentFields({ fields }) {
+  const f = fields || {};
+  const rows = FIELD_LABELS
+    .map(([key, label]) => {
+      let v = f[key];
+      if (key === 'contract_value' && v) v = `RM ${Number(v).toLocaleString('en-MY')}`;
+      return [label, v];
+    })
+    .filter(([, v]) => v && v !== 'Unknown Contractor' && v !== 'general');
+  const milestones = Array.isArray(f.milestones) ? f.milestones : [];
+  const method = f._extraction_method === 'heuristic_fallback' ? 'rule-based extraction' : f._extraction_method ? 'Z.AI GLM' : null;
+
+  if (!rows.length && !milestones.length) {
+    return (
+      <p className="text-sm text-[#6b6860] text-center mt-10">
+        No details were extracted from this document yet. Details appear here after the agents process it.
+      </p>
+    );
+  }
+  return (
+    <div className="max-w-2xl mx-auto space-y-5">
+      <p className="text-sm text-[#57544e]">
+        What Agent A extracted from this document{method ? ` (${method})` : ''}.
+      </p>
+      {rows.length > 0 && (
+        <dl className="card divide-y divide-[#f0eee9]">
+          {rows.map(([label, v]) => (
+            <div key={label} className="grid grid-cols-[160px_1fr] gap-4 px-4 py-2.5 text-sm">
+              <dt className="font-semibold text-[#57544e]">{label}</dt>
+              <dd className="text-[#1c1b18]">{String(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {milestones.length > 0 && (
+        <div className="card overflow-hidden">
+          <p className="px-4 pt-3 pb-2 text-xs font-semibold text-[#57544e]">Milestones found ({milestones.length})</p>
+          <table className="w-full text-sm">
+            <tbody>
+              {milestones.map((m) => (
+                <tr key={m.milestone_id || m.name} className="border-t border-[#f0eee9]">
+                  <td className="px-4 py-2 text-[#1c1b18]">{m.name}</td>
+                  <td className="px-4 py-2 text-[#57544e] whitespace-nowrap">{m.planned_end_date}</td>
+                  <td className="px-4 py-2 text-[#57544e] whitespace-nowrap">{m.status_note || m.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function SourcesPanel({ 
   collapsed, 
   onToggleCollapse, 
@@ -43,7 +104,7 @@ export default function SourcesPanel({
       <div className="w-10 h-full bg-[#1a1a1b] flex flex-col items-center py-4 border-r border-[#e4e2dc]">
         <button 
           onClick={onToggleCollapse}
-          className="p-1 rounded hover:bg-white/10 text-[#6b6860] hover:text-white transition-colors"
+          className="p-1 rounded hover:bg-white/10 text-[#b5b2ad] hover:text-white transition-colors"
           aria-label="Expand Sources Panel"
         >
           <ChevronRight className="w-5 h-5" />
@@ -62,7 +123,7 @@ export default function SourcesPanel({
           <button 
             onClick={onToggleCollapse}
             className="p-1.5 rounded-md hover:bg-black/5 text-[#6b6860] transition-colors -mr-1.5"
-            aria-label="Collapse panel"
+            aria-label="Collapse Sources Panel"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -100,7 +161,7 @@ export default function SourcesPanel({
           <span className="text-xs font-medium text-[#6b6860]">Select all</span>
         </div>
 
-        <div className="flex-1 overflow-y-auto pr-1 space-y-1 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto pr-1 space-y-1 custom-scrollbar" data-tour="sources-list">
           {filteredSources.map((s) => (
             <div 
               key={s.id} 
@@ -159,23 +220,9 @@ export default function SourcesPanel({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            {/* Body Mockup */}
-            <div className="flex-1 bg-[#e4e2dc] flex items-center justify-center p-8 overflow-hidden">
-               <div className="bg-white shadow-md w-full max-w-3xl h-full p-10 overflow-y-auto rounded border border-[#c2c0bb]">
-                 <div className="skeleton h-10 w-2/3 mb-8" />
-                 <div className="skeleton h-4 w-full mb-4" />
-                 <div className="skeleton h-4 w-full mb-4" />
-                 <div className="skeleton h-4 w-11/12 mb-4" />
-                 <div className="skeleton h-4 w-full mb-4" />
-                 <div className="skeleton h-4 w-5/6 mb-8" />
-                 <div className="flex gap-4 mb-8">
-                   <div className="skeleton h-32 flex-1" />
-                   <div className="skeleton h-32 flex-1" />
-                 </div>
-                 <div className="skeleton h-4 w-full mb-4" />
-                 <div className="skeleton h-4 w-4/5 mb-4" />
-                 <p className="text-center text-[#6b6860] mt-12 font-medium italic">Document preview simulation</p>
-               </div>
+            {/* What the agents extracted from this document */}
+            <div className="flex-1 overflow-y-auto p-6 bg-[#f7f6f3]">
+              <DocumentFields fields={previewDoc.fields} />
             </div>
           </div>
         </div>

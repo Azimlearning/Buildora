@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
-import { Upload, FileText, X, Link as LinkIcon, ArrowRight, Loader2 } from 'lucide-react';
+import { Upload, FileText, X, Link as LinkIcon, ArrowRight, Loader2, PlayCircle } from 'lucide-react';
+import { IS_DEMO, DEMO_SAMPLES, REPO_URL } from '../demo/index.js';
 
 const ACCEPTED_TYPES = [
   { ext: 'PDF',  mime: 'application/pdf' },
@@ -15,7 +16,7 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function UploadModal({ isOpen, onClose, onContinue, projectName, uploading = false, error = null }) {
+export default function UploadModal({ isOpen, onClose, onContinue, onSample, projectName, uploading = false, error = null }) {
   const [files, setFiles] = useState([]);
   const [projectTitle, setProjectTitle] = useState('');
   const [isHover, setIsHover] = useState(false);
@@ -80,9 +81,32 @@ export default function UploadModal({ isOpen, onClose, onContinue, projectName, 
         </div>
 
         <div className="p-5 flex flex-col gap-4 overflow-y-auto max-h-[70vh] custom-scrollbar">
-          
+
+          {IS_DEMO && (
+            <div className="rounded-xl border border-[#f97316]/40 bg-[#f97316]/10 p-4" data-tour="demo-samples">
+              <p className="text-sm text-white font-medium">Hosted demo: uploads are switched off</p>
+              <p className="text-xs text-[#d4d1cc] mt-1">
+                Replay how the agents processed one of the sample document sets instead.
+                To use your own documents, <a href={REPO_URL} target="_blank" rel="noreferrer" className="underline">run Buildora locally</a>.
+              </p>
+              {!projectName && DEMO_SAMPLES.map((s) => (
+                <button
+                  key={s.projectId}
+                  onClick={() => onSample?.(s)}
+                  className="mt-3 w-full flex items-center gap-3 text-left rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 px-3 py-2.5 cursor-pointer transition-colors"
+                >
+                  <PlayCircle className="w-5 h-5 text-[#f97316] flex-shrink-0" />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm text-white font-medium truncate">{s.name}</span>
+                    <span className="block text-xs text-[#b5b2ad] truncate">{s.files.length} documents: {s.files.join(', ')}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Project Title Input (only for new projects) */}
-          {!projectName && (
+          {!projectName && !IS_DEMO && (
             <div className="mb-2">
               <label htmlFor="project-title" className="block text-[#9b9794] text-xs font-medium mb-1.5 uppercase tracking-wide">
                 Project Title
@@ -98,6 +122,7 @@ export default function UploadModal({ isOpen, onClose, onContinue, projectName, 
             </div>
           )}
 
+          {!IS_DEMO && (<>
           {/* Dropzone */}
           <div
             onDrop={onDrop}
@@ -160,8 +185,10 @@ export default function UploadModal({ isOpen, onClose, onContinue, projectName, 
               ))}
             </div>
           )}
+          </>)}
         </div>
 
+        {!IS_DEMO && (<>
         {/* Footer */}
         <div className="px-5 py-4 border-t border-white/10 flex justify-end items-center gap-3 bg-[#1e1e1f]">
           {error && (
@@ -179,6 +206,7 @@ export default function UploadModal({ isOpen, onClose, onContinue, projectName, 
             )}
           </button>
         </div>
+        </>)}
       </div>
     </div>
   );

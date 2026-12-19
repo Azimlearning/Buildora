@@ -126,7 +126,13 @@ async def _run_pipeline_with_progress(project_id: str, documents: List[dict], jo
         })
         emit(letter, _NODE_START[node])
 
+    # Recording-only pacing (default 0): when the hosted demo is recorded, a short pause as each
+    # agent starts lets visitors watch them work in turn. Results are unaffected.
+    step_delay = float(os.getenv("BUILDORA_DEMO_STEP_DELAY", "0") or 0)
+
     begin(PIPELINE_ORDER[0])
+    if step_delay:
+        await asyncio.sleep(step_delay)
     errors_seen = 0
     async for update in graph.astream(state, stream_mode="updates"):
         for node, node_state in update.items():
@@ -142,6 +148,8 @@ async def _run_pipeline_with_progress(project_id: str, documents: List[dict], jo
             idx = PIPELINE_ORDER.index(node)
             if idx + 1 < len(PIPELINE_ORDER):
                 begin(PIPELINE_ORDER[idx + 1])
+                if step_delay:
+                    await asyncio.sleep(step_delay)
     return state
 
 

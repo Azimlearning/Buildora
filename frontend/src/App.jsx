@@ -4,12 +4,16 @@
  * No API calls made here; routing only.
  */
 import { BrowserRouter, Routes, Route, Link, NavLink, useLocation } from 'react-router-dom';
-import { Component } from 'react';
+import { Component, Suspense, lazy } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 import Home from './pages/Home.jsx';
 import Project from './pages/Project.jsx';
 import { Logo } from './components/brand/Logo.jsx';
+import { IS_DEMO } from './demo/index.js';
+
+// Hosted-demo intro and tour: only downloaded in the demo build
+const Onboarding = lazy(() => import('./demo/Onboarding.jsx'));
 
 /* ─── Error Boundary ─── */
 class PageErrorBoundary extends Component {
@@ -63,6 +67,7 @@ function Shell() {
         <nav aria-label="Main" className="flex items-center gap-1 text-sm">
           <NavLink
             to="/"
+            data-tour="nav-projects"
             end={!onProject}
             className={({ isActive }) =>
               `px-3 py-1.5 rounded-lg font-medium transition-colors ${
@@ -77,6 +82,12 @@ function Shell() {
           AI construction workflow · CIDB-ready
         </span>
       </header>
+
+      {IS_DEMO && (
+        <Suspense fallback={null}>
+          <Onboarding />
+        </Suspense>
+      )}
 
       {/* Main content */}
       <main className="flex-1 w-full min-h-0 flex flex-col relative">

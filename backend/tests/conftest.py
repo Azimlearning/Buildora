@@ -17,4 +17,5 @@ os.environ["DEBUG"] = "true"              # mock mode is only allowed in debug
 os.environ["TELEGRAM_BOT_TOKEN"] = ""     # never message a real chat
 os.environ["TELEGRAM_CHAT_ID"] = ""
 os.environ["OPENAI_API_KEY"] = ""
+os.environ["OPENROUTER_API_KEY"] = ""
 os.environ["GLM_FALLBACK_MODE"] = "true"  # rule-based extraction, no network

@@ -1,0 +1,273 @@
+{
+  "_meta": {
+    "rewriteOrigins": [
+      "http://localhost:8000"
+    ],
+    "messages": {
+      "repo": "https://github.com/Azimlearning/Buildora",
+      "readonly": "This is the hosted demo: it replays what Buildora's agents produced for two sample projects, so it can't upload, edit or delete anything. Run Buildora locally to use your own documents.",
+      "notRecorded": "This hosted demo replays recorded results for the two sample projects, and that request wasn't one of them."
+    },
+    "pace": 0.6
+  },
+  "routes": {
+    "GET /api/agent-stream/42dcb060-390e-433b-b87a-7b7588a02067": {
+      "status": 200,
+      "type": "text/event-stream",
+      "stream": true,
+      "file": "r/get-api-agent-stream-42dcb060-390e-433b-b87a-7b758-7812e373b1.stream.json"
+    },
+    "GET /api/agent-stream/2752526c-5578-4f08-9fe8-7fd9baaa15e3": {
+      "status": 200,
+      "type": "text/event-stream",
+      "stream": true,
+      "file": "r/get-api-agent-stream-2752526c-5578-4f08-9fe8-7fd9b-e9be7c3ef9.stream.json"
+    },
+    "GET /api/projects": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-projects-3dd8e86e40.txt",
+      "binary": false
+    },
+    "GET /api/projects/327a0b0b-c969-4e90-a43f-ebfcd8dc1488": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-projects-327a0b0b-c969-4e90-a43f-ebfcd8dc1-f2a9622b6c.txt",
+      "binary": false
+    },
+    "GET /api/projects/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/alerts": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-projects-327a0b0b-c969-4e90-a43f-ebfcd8dc1-e3403d839d.txt",
+      "binary": false
+    },
+    "GET /api/projects/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/documents": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-projects-327a0b0b-c969-4e90-a43f-ebfcd8dc1-cf579615ee.txt",
+      "binary": false
+    },
+    "GET /api/milestones/327a0b0b-c969-4e90-a43f-ebfcd8dc1488": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-milestones-327a0b0b-c969-4e90-a43f-ebfcd8d-876a19c643.txt",
+      "binary": false
+    },
+    "GET /api/compliance/327a0b0b-c969-4e90-a43f-ebfcd8dc1488": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-compliance-327a0b0b-c969-4e90-a43f-ebfcd8d-e04c14049b.txt",
+      "binary": false
+    },
+    "GET /api/notifications/327a0b0b-c969-4e90-a43f-ebfcd8dc1488": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-notifications-327a0b0b-c969-4e90-a43f-ebfc-c13faad136.txt",
+      "binary": false
+    },
+    "POST /api/notifications/327a0b0b-c969-4e90-a43f-ebfcd8dc1488": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-notifications-327a0b0b-c969-4e90-a43f-ebf-b159e230bd.txt",
+      "binary": false
+    },
+    "GET /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc14-b99b47ce96.txt",
+      "binary": false
+    },
+    "POST /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc1-cc49574a5e.txt",
+      "binary": false
+    },
+    "GET /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/pdf": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc14-768fa4db39.bin",
+      "binary": true
+    },
+    "GET /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/xlsx": {
+      "status": 200,
+      "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "file": "r/get-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc14-02d89ea415.txt",
+      "binary": false
+    },
+    "GET /api/chat/context/327a0b0b-c969-4e90-a43f-ebfcd8dc1488": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-chat-context-327a0b0b-c969-4e90-a43f-ebfcd-491467f640.txt",
+      "binary": false
+    },
+    "POST /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate/cibd#81fbd91078d2": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc1-4481adf810.txt",
+      "binary": false
+    },
+    "GET /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/cibd/pre_construction_checklist": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc14-b94fc9f61d.bin",
+      "binary": true
+    },
+    "POST /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate/cibd#3c299e753d83": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc1-3f4964d894.txt",
+      "binary": false
+    },
+    "GET /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/cibd/during_construction_checklist": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc14-195a31a894.bin",
+      "binary": true
+    },
+    "POST /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate/cibd#6cdb073a62b8": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc1-a2a3948361.txt",
+      "binary": false
+    },
+    "GET /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/cibd/handover_checklist": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc14-1684ab8b2f.bin",
+      "binary": true
+    },
+    "POST /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/generate/cibd#71c21d63aa30": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc1-df4c517fc4.txt",
+      "binary": false
+    },
+    "GET /api/reports/327a0b0b-c969-4e90-a43f-ebfcd8dc1488/download/cibd/compliance_report": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-327a0b0b-c969-4e90-a43f-ebfcd8dc14-84d402fde6.bin",
+      "binary": true
+    },
+    "GET /api/projects/08265249-1226-4df8-a231-b0521cf1539b": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-projects-08265249-1226-4df8-a231-b0521cf15-4b022a929a.txt",
+      "binary": false
+    },
+    "GET /api/projects/08265249-1226-4df8-a231-b0521cf1539b/alerts": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-projects-08265249-1226-4df8-a231-b0521cf15-ad54e31c10.txt",
+      "binary": false
+    },
+    "GET /api/projects/08265249-1226-4df8-a231-b0521cf1539b/documents": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-projects-08265249-1226-4df8-a231-b0521cf15-a8aa75ff48.txt",
+      "binary": false
+    },
+    "GET /api/milestones/08265249-1226-4df8-a231-b0521cf1539b": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-milestones-08265249-1226-4df8-a231-b0521cf-a83fef65b5.txt",
+      "binary": false
+    },
+    "GET /api/compliance/08265249-1226-4df8-a231-b0521cf1539b": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-compliance-08265249-1226-4df8-a231-b0521cf-346308d76f.txt",
+      "binary": false
+    },
+    "GET /api/notifications/08265249-1226-4df8-a231-b0521cf1539b": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-notifications-08265249-1226-4df8-a231-b052-57690afb2d.txt",
+      "binary": false
+    },
+    "POST /api/notifications/08265249-1226-4df8-a231-b0521cf1539b": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-notifications-08265249-1226-4df8-a231-b05-a3251d6555.txt",
+      "binary": false
+    },
+    "GET /api/reports/08265249-1226-4df8-a231-b0521cf1539b": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-reports-08265249-1226-4df8-a231-b0521cf153-dc43f9ec0b.txt",
+      "binary": false
+    },
+    "POST /api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-08265249-1226-4df8-a231-b0521cf15-c495896cdb.txt",
+      "binary": false
+    },
+    "GET /api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/pdf": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-08265249-1226-4df8-a231-b0521cf153-7a43a09f93.bin",
+      "binary": true
+    },
+    "GET /api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/xlsx": {
+      "status": 200,
+      "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "file": "r/get-api-reports-08265249-1226-4df8-a231-b0521cf153-a9d78f940a.txt",
+      "binary": false
+    },
+    "GET /api/chat/context/08265249-1226-4df8-a231-b0521cf1539b": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/get-api-chat-context-08265249-1226-4df8-a231-b0521-4d796c8433.txt",
+      "binary": false
+    },
+    "POST /api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate/cibd#81fbd91078d2": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-08265249-1226-4df8-a231-b0521cf15-49e389858b.txt",
+      "binary": false
+    },
+    "GET /api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/cibd/pre_construction_checklist": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-08265249-1226-4df8-a231-b0521cf153-14a2a10e51.bin",
+      "binary": true
+    },
+    "POST /api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate/cibd#3c299e753d83": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-08265249-1226-4df8-a231-b0521cf15-d2a0fd669f.txt",
+      "binary": false
+    },
+    "GET /api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/cibd/during_construction_checklist": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-08265249-1226-4df8-a231-b0521cf153-7f66880bfe.bin",
+      "binary": true
+    },
+    "POST /api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate/cibd#6cdb073a62b8": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-08265249-1226-4df8-a231-b0521cf15-837ddf1171.txt",
+      "binary": false
+    },
+    "GET /api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/cibd/handover_checklist": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-08265249-1226-4df8-a231-b0521cf153-e5cea75d74.bin",
+      "binary": true
+    },
+    "POST /api/reports/08265249-1226-4df8-a231-b0521cf1539b/generate/cibd#71c21d63aa30": {
+      "status": 200,
+      "type": "application/json",
+      "file": "r/post-api-reports-08265249-1226-4df8-a231-b0521cf15-61a861f3df.txt",
+      "binary": false
+    },
+    "GET /api/reports/08265249-1226-4df8-a231-b0521cf1539b/download/cibd/compliance_report": {
+      "status": 200,
+      "type": "application/pdf",
+      "file": "r/get-api-reports-08265249-1226-4df8-a231-b0521cf153-d0c4f0d227.bin",
+      "binary": true
+    }
+  }
+}
