@@ -75,7 +75,7 @@ export default function ChatPanel({
       <div className="w-10 h-full bg-[#1a1a1b] flex flex-col items-center py-4 border-l border-[#e4e2dc]">
         <button
           onClick={onToggleCollapse}
-          className="p-1 rounded hover:bg-white/10 text-[#9b9794] hover:text-white transition-colors"
+          className="p-1 rounded hover:bg-white/10 text-[#6b6860] hover:text-white transition-colors"
           aria-label="Expand Chat Panel"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -91,7 +91,7 @@ export default function ChatPanel({
         <div className="flex items-center gap-1">
           <button
             onClick={onToggleCollapse}
-            className="p-1.5 rounded-md hover:bg-black/5 text-[#9b9794] transition-colors -ml-1.5"
+            className="p-1.5 rounded-md hover:bg-black/5 text-[#6b6860] transition-colors -ml-1.5"
             aria-label="Collapse panel"
           >
             <ChevronRight className="w-5 h-5" />
@@ -110,7 +110,7 @@ export default function ChatPanel({
               <span className="text-[10px] font-medium text-[#6b6860] truncate">{doc.name}</span>
               <button
                 onClick={() => onRemoveSelectedSource(doc.id)}
-                className="p-0.5 rounded-full hover:bg-black/10 text-[#9b9794] flex-shrink-0 ml-1"
+                className="p-0.5 rounded-full hover:bg-black/10 text-[#6b6860] flex-shrink-0 ml-1"
                 aria-label="Remove source"
               >
                 <X className="w-3 h-3" />
@@ -134,7 +134,7 @@ export default function ChatPanel({
               }
             </div>
             <div className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'} max-w-[80%]`}>
-              <div className={`text-[13px] leading-relaxed px-3.5 py-2.5 rounded-2xl ${
+              <div className={`text-[13px] leading-relaxed px-3.5 py-2.5 rounded-2xl break-words [overflow-wrap:anywhere] max-w-full ${
                 m.role === 'user'
                   ? 'bg-[#1c1b18] text-white rounded-tr-sm'
                   : 'bg-[#f4f4f5] text-[#1c1b18] rounded-tl-sm border border-[#e4e2dc]'

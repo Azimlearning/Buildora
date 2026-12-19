@@ -85,7 +85,7 @@ function AlertCard({ alert }) {
           </span>
 
           {/* Category */}
-          <span className="text-[10px] font-medium tracking-wide text-[#9b9794] uppercase hidden sm:inline">
+          <span className="text-[10px] font-medium tracking-wide text-[#6b6860] uppercase hidden sm:inline">
             {cat.label}
           </span>
         </div>
@@ -109,7 +109,7 @@ function AlertCard({ alert }) {
             {days === 0 ? 'NOW' : `${days}d`}
           </div>
           {days > 0 && (
-            <span className="text-[10px] text-[#9b9794] mt-0.5">remaining</span>
+            <span className="text-[10px] text-[#6b6860] mt-0.5">remaining</span>
           )}
           {days === 0 && (
             <span className="text-[10px] text-red-500 font-semibold mt-0.5">OVERDUE</span>
@@ -183,7 +183,7 @@ export default function NotificationsPanel({ projectId }) {
             <h3 className="font-semibold text-[#1c1b18] font-outfit text-sm">
               Alerts & Notifications
             </h3>
-            <p className="text-[10px] text-[#9b9794]">
+            <p className="text-[10px] text-[#6b6860]">
               Agent D • {notifications.length} alert{notifications.length !== 1 ? 's' : ''}
               {criticalCount > 0 && (
                 <span className="text-red-500 font-bold ml-1">• {criticalCount} critical</span>
@@ -197,16 +197,16 @@ export default function NotificationsPanel({ projectId }) {
 
         <div className="flex items-center gap-2">
           <button
-            className="p-1.5 rounded-lg hover:bg-[#f0efec] text-[#9b9794] hover:text-[#1c1b18] transition-colors"
+            className="p-1.5 rounded-lg hover:bg-[#f0efec] text-[#6b6860] hover:text-[#1c1b18] transition-colors"
             onClick={(e) => { e.stopPropagation(); handleRefresh(); }}
             title="Refresh"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
           {expanded ? (
-            <ChevronUp className="w-4 h-4 text-[#9b9794]" />
+            <ChevronUp className="w-4 h-4 text-[#6b6860]" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-[#9b9794]" />
+            <ChevronDown className="w-4 h-4 text-[#6b6860]" />
           )}
         </div>
       </div>
@@ -237,7 +237,7 @@ export default function NotificationsPanel({ projectId }) {
             <div className="text-center py-8">
               <BadgeCheck className="w-10 h-10 text-green-400 mx-auto mb-2" />
               <p className="text-sm text-[#6b6860] font-medium">No alerts found</p>
-              <p className="text-xs text-[#9b9794] mt-1">All clear for now!</p>
+              <p className="text-xs text-[#6b6860] mt-1">All clear for now!</p>
             </div>
           ) : (
             <div className="space-y-3">

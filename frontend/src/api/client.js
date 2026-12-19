@@ -7,69 +7,6 @@
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
 
-export const DEMO_PROJECTS = [
-  {
-    id: 'alpha',
-    name: 'Projek Perumahan Alpha',
-    status: 'active',
-    contractor: 'Syarikat Bina Jaya Sdn Bhd',
-    location: 'Shah Alam, Selangor',
-    start_date: '2023-08-01',
-    contract_value: 'RM 12,500,000',
-    health_score: 74,
-    health_breakdown: { schedule: 80, cost: 70, compliance: 70 },
-    description: 'Phase 2 residential development comprising 3 blocks of affordable housing under PPR programme.',
-  },
-  {
-    id: 'kl-tower',
-    name: 'KL Tower Renovation',
-    status: 'active',
-    contractor: 'Apex Construction Builders',
-    location: 'Kuala Lumpur',
-    start_date: '2024-01-15',
-    contract_value: 'RM 8,200,000',
-    health_score: 88,
-    health_breakdown: { schedule: 95, cost: 85, compliance: 80 },
-    description: 'Modernization of observation deck facilities and structural reinforcement of the antenna mast.',
-  },
-  {
-    id: 'penang-bridge',
-    name: 'Penang Bridge Maintenance',
-    status: 'at-risk',
-    contractor: 'Jambatan Utama Eng.',
-    location: 'Penang',
-    start_date: '2023-11-01',
-    contract_value: 'RM 24,000,000',
-    health_score: 55,
-    health_breakdown: { schedule: 40, cost: 60, compliance: 75 },
-    description: 'Cable replacement and resurfacing of the northbound lanes. High urgency due to structural fatigue alerts.',
-  },
-  {
-    id: 'mrt-line-3',
-    name: 'MRT Line 3 Depot',
-    status: 'active',
-    contractor: 'Rapid Rail Constructors',
-    location: 'Klang Valley',
-    start_date: '2024-03-10',
-    contract_value: 'RM 45,500,000',
-    health_score: 92,
-    health_breakdown: { schedule: 98, cost: 90, compliance: 85 },
-    description: 'Construction of the main train depot, maintenance facilities, and operations control center.',
-  },
-  {
-    id: 'hospital-selayang',
-    name: 'Hospital Selayang Wing',
-    status: 'active',
-    contractor: 'MedBuild Solutions',
-    location: 'Selayang',
-    start_date: '2022-09-01',
-    contract_value: 'RM 18,300,000',
-    health_score: 65,
-    health_breakdown: { schedule: 50, cost: 70, compliance: 85 },
-    description: 'Extension of the pediatric wing including new specialized ICUs and quarantine wards.',
-  }
-];
-
 /**
  * Generic request helper with error handling.
  * @param {string} path - Endpoint path
@@ -130,7 +67,7 @@ export const uploadDocument = (formData) =>
  * GET /projects
  * @returns {Promise<Project[]>}
  */
-export const getProjects = () => request('/api/projects').catch(() => DEMO_PROJECTS);
+export const getProjects = () => request('/api/projects');
 
 /**
  * Create a new project.
@@ -147,20 +84,32 @@ export const createProject = (data) =>
  * @param {string} id - Project ID
  * @returns {Promise<Project>}
  */
-export const getProject = (id) => request(`/api/projects/${id}`).catch(() => {
-  const proj = DEMO_PROJECTS.find(p => p.id === id);
-  if (!proj) throw new Error('Project not found');
-  return proj;
-});
+export const getProject = (id) => request(`/api/projects/${id}`);
 
 /**
- * Submit a milestone entry.
- * POST /milestones
- * @param {{ project_id: string, name: string, planned_date: string, actual_date: string, planned_cost: number, actual_cost: number, notes: string }} data
- * @returns {Promise<Milestone>}
+ * Uploaded documents for a project (Sources panel).
+ * GET /api/projects/:id/documents
+ * @returns {Promise<{ documents: Array<{ id: string, name: string, type: string }> }>}
+ */
+export const getProjectDocuments = (id) => request(`/api/projects/${id}/documents`);
+
+/**
+ * Add a milestone. Monitoring (Agent B) re-runs on the server afterwards.
+ * POST /api/milestones
+ * @param {{ project_id: string, title: string, due_date: string, actual_end_date?: string, status?: string }} data
  */
 export const postMilestone = (data) =>
   request('/api/milestones', { method: 'POST', body: JSON.stringify(data) });
+
+/**
+ * Update a milestone (e.g. record the actual finish date).
+ * PATCH /api/milestones/:project_id/:milestone_id
+ */
+export const updateMilestone = (projectId, milestoneId, changes) =>
+  request(`/api/milestones/${projectId}/${encodeURIComponent(milestoneId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(changes),
+  });
 
 /**
  * Get milestones for a project.
@@ -218,7 +167,7 @@ export const triggerNotifications = (id) =>
 
 /**
  * Returns the full SSE URL for agent streaming.
- * Connect via EventSource in AgentPanel.
+ * Used by AgentPipelineModal (EventSource).
  * GET /agent-stream/:jobId
  * @param {string} jobId
  * @returns {string} SSE URL

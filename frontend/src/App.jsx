@@ -3,12 +3,13 @@
  * Handles routing via react-router-dom v6.
  * No API calls made here; routing only.
  */
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, NavLink, useLocation } from 'react-router-dom';
 import { Component } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 import Home from './pages/Home.jsx';
 import Project from './pages/Project.jsx';
+import { Logo } from './components/brand/Logo.jsx';
 
 /* ─── Error Boundary ─── */
 class PageErrorBoundary extends Component {
@@ -46,17 +47,35 @@ class PageErrorBoundary extends Component {
 
 /* ─── App Shell ─── */
 function Shell() {
+  const { pathname } = useLocation();
+  const onProject = pathname.startsWith('/project/');
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-[#f7f6f3] relative">
       {/* Top Nav Bar */}
-      <header className="h-[60px] bg-white border-b border-[#e4e2dc] flex items-center px-5 flex-shrink-0 z-50">
-        <Link 
-          to="/" 
-          className="flex items-center gap-2.5 hover:opacity-80 transition-opacity"
-          aria-label="Buildora Home"
+      <header className="h-[60px] bg-white border-b border-[#e4e2dc] flex items-center gap-6 px-5 flex-shrink-0 z-50">
+        <Link
+          to="/"
+          className="flex items-center hover:opacity-80 transition-opacity"
+          aria-label="Buildora home"
         >
-          <span className="font-bold text-[#1c1b18] text-lg tracking-tight">Buildora</span>
+          <Logo />
         </Link>
+        <nav aria-label="Main" className="flex items-center gap-1 text-sm">
+          <NavLink
+            to="/"
+            end={!onProject}
+            className={({ isActive }) =>
+              `px-3 py-1.5 rounded-lg font-medium transition-colors ${
+                isActive || onProject ? 'text-[#1c1b18] bg-[#f3f1ec]' : 'text-[#6b6860] hover:text-[#1c1b18]'
+              }`
+            }
+          >
+            Projects
+          </NavLink>
+        </nav>
+        <span className="ml-auto hidden md:inline text-xs text-[#6b6860]">
+          AI construction workflow · CIDB-ready
+        </span>
       </header>
 
       {/* Main content */}

@@ -5,15 +5,12 @@
  * Auto-closes when all agents complete.
  */
 import { useState, useEffect, useRef } from 'react';
-import { CheckCircle2, Loader2, FileText, ChevronRight, Zap, Search, Calendar, Shield, Bell, BarChart } from 'lucide-react';
+import { CheckCircle2, Loader2, FileText, ChevronRight } from 'lucide-react';
+import AgentMascot from './brand/AgentMascot.jsx';
+import { AGENT_CREW } from './brand/crew.js';
+import { LogoMark } from './brand/Logo.jsx';
 
-const AGENTS = [
-  { id: 'a', label: 'Agent A', role: 'Document Reader',    color: '#f97316', icon: <Search className="w-6 h-6 text-white/90" /> },
-  { id: 'b', label: 'Agent B', role: 'Schedule Monitor',   color: '#e11d48', icon: <Calendar className="w-6 h-6 text-white/90" /> },
-  { id: 'c', label: 'Agent C', role: 'CIDB Compliance',    color: '#d97706', icon: <Shield className="w-6 h-6 text-white/90" /> },
-  { id: 'd', label: 'Agent D', role: 'Alerts & Reminders', color: '#2563eb', icon: <Bell className="w-6 h-6 text-white/90" /> },
-  { id: 'e', label: 'Agent E', role: 'Report Generator',   color: '#7c3aed', icon: <BarChart className="w-6 h-6 text-white/90" /> },
-];
+const AGENTS = Object.entries(AGENT_CREW).map(([id, a]) => ({ id, label: a.name, role: a.role, color: a.color }));
 
 const DEMO_LOGS = {
   a: ['Initialising document parser…', 'Reading uploaded files…', 'Extracting text layers…', 'Parsing contract clauses…', 'Detecting milestone entries…', 'Entity extraction complete ✓'],
@@ -25,35 +22,23 @@ const DEMO_LOGS = {
 
 const DEMO_DURATIONS = { a: 2200, b: 1800, c: 2600, d: 1400, e: 2000 };
 
-function AgentNode({ agent, status, logs, isExpanded, onClick }) {
+function AgentNode({ agent, status }) {
   const color = agent.color;
   const isRunning = status === 'running';
   const isDone = status === 'done';
+  const isError = status === 'error';
   const isIdle = status === 'idle';
 
   return (
-    <div
-      className="flex flex-col items-center cursor-pointer select-none"
-      onClick={onClick}
-      style={{ minWidth: 100 }}
-    >
-      {/* Circle node */}
+    <div className="flex flex-col items-center select-none" style={{ minWidth: 100 }}>
       <div
-        className="relative w-16 h-16 rounded-full flex items-center justify-center text-2xl transition-all duration-500"
+        className="relative w-[72px] h-[72px] rounded-2xl flex items-center justify-center transition-all duration-500"
         style={{
-          background: isIdle ? '#1a1a1b' : `${color}22`,
-          border: `2.5px solid ${isIdle ? '#333' : color}`,
-          boxShadow: isRunning ? `0 0 20px ${color}55, 0 0 40px ${color}22` : 'none',
-          transform: isRunning ? 'scale(1.12)' : 'scale(1)',
+          background: isIdle ? 'transparent' : `${color}1f`,
+          boxShadow: isRunning ? `0 0 0 2px ${color}, 0 0 24px ${color}55` : 'none',
         }}
       >
-        <span>{agent.icon}</span>
-        {isRunning && (
-          <span
-            className="absolute inset-0 rounded-full animate-ping opacity-30"
-            style={{ background: color }}
-          />
-        )}
+        <AgentMascot agent={agent.id} state={status} size={60} />
         {isDone && (
           <CheckCircle2
             className="absolute -bottom-1 -right-1 w-5 h-5"
@@ -62,22 +47,19 @@ function AgentNode({ agent, status, logs, isExpanded, onClick }) {
         )}
       </div>
 
-      {/* Label */}
       <p className="text-white font-semibold text-[11px] mt-2 tracking-tight">{agent.label}</p>
-      <p className="text-[10px] mt-0.5" style={{ color: isIdle ? '#555' : color }}>
+      <p className="text-[10px] mt-0.5" style={{ color: isIdle ? '#8a8784' : color }}>
         {agent.role}
       </p>
 
-      {/* Status */}
       {isRunning && (
-        <div className="flex items-center gap-1 mt-1">
+        <div className="flex items-center gap-1 mt-1" role="status">
           <Loader2 className="w-3 h-3 animate-spin" style={{ color }} />
-          <span className="text-[10px]" style={{ color }}>Running</span>
+          <span className="text-[10px]" style={{ color }}>Working</span>
         </div>
       )}
-      {isDone && (
-        <span className="text-[10px] text-green-400 mt-1 font-semibold">Done</span>
-      )}
+      {isDone && <span className="text-[10px] text-green-400 mt-1 font-semibold">Done</span>}
+      {isError && <span className="text-[10px] text-red-400 mt-1 font-semibold">Needs attention</span>}
     </div>
   );
 }
@@ -102,7 +84,8 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
   const [agentStatus, setAgentStatus] = useState(() =>
     Object.fromEntries(AGENTS.map(a => [a.id, 'idle']))
   );
-  const [currentLogs, setCurrentLogs] = useState({});
+  const [feed, setFeed] = useState([]); // chronological [{ agent, line }]
+  const feedRef = useRef(null);
   const [allDone, setAllDone] = useState(false);
   const [completionShown, setCompletionShown] = useState(false);
   const timersRef = useRef([]);
@@ -112,7 +95,7 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
 
     // Reset
     setAgentStatus(Object.fromEntries(AGENTS.map(a => [a.id, 'idle'])));
-    setCurrentLogs({});
+    setFeed([]);
     setAllDone(false);
     setCompletionShown(false);
     timersRef.current.forEach(clearTimeout);
@@ -137,14 +120,12 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
           setAgentStatus(prev => {
             const next = { ...prev };
             if (event === 'start') next[agent_id] = 'running';
-            if (event === 'done' || event === 'error') next[agent_id] = 'done';
+            if (event === 'done') next[agent_id] = next[agent_id] === 'error' ? 'error' : 'done';
+            if (event === 'error') next[agent_id] = 'error';
             return next;
           });
           if (event === 'log') {
-            setCurrentLogs(prev => ({
-              ...prev,
-              [agent_id]: [...(prev[agent_id] || []), log],
-            }));
+            setFeed(prev => [...prev, { agent: agent_id, line: log }]);
           }
         } catch {}
       };
@@ -172,10 +153,7 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
       const logs = DEMO_LOGS[agent.id];
       logs.forEach((line, li) => {
         const lt = setTimeout(() => {
-          setCurrentLogs(prev => ({
-            ...prev,
-            [agent.id]: [...(prev[agent.id] || []), line],
-          }));
+          setFeed(prev => [...prev, { agent: agent.id, line }]);
         }, startDelay + 300 + li * 280);
         timersRef.current.push(lt);
       });
@@ -199,12 +177,17 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
     timersRef.current.push(tf);
   };
 
+  // Keep the newest log line in view
+  useEffect(() => {
+    if (feedRef.current) feedRef.current.scrollTop = feedRef.current.scrollHeight;
+  }, [feed]);
+
   const finishUp = () => {
     setAllDone(true);
     setCompletionShown(true);
     const tc = setTimeout(() => {
       onComplete?.();
-    }, 1800);
+    }, 3000); // time to read the results
     timersRef.current.push(tc);
   };
 
@@ -219,14 +202,12 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
         {/* Header */}
         <div className="px-8 py-6 border-b border-white/5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#f97316]/15 flex items-center justify-center">
-              <Zap className="w-5 h-5 text-[#f97316]" />
-            </div>
+            <LogoMark size={36} inverted />
             <div>
               <h2 className="text-white font-bold text-lg tracking-tight font-outfit">
                 AI Agent Pipeline
               </h2>
-              <p className="text-[#555] text-xs mt-0.5">
+              <p className="text-[#8a8784] text-xs mt-0.5">
                 {allDone ? 'Analysis complete — loading your dashboard…' : 'Analysing your project documents…'}
               </p>
             </div>
@@ -259,7 +240,6 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
                   <AgentNode
                     agent={agent}
                     status={agentStatus[agent.id]}
-                    logs={currentLogs[agent.id] || []}
                   />
                   {idx < AGENTS.length - 1 && (
                     <Connector
@@ -275,21 +255,27 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
 
           {/* Live log feed */}
           <div
+            ref={feedRef}
+            aria-live="polite"
             className="rounded-xl p-4 font-mono text-[11px] overflow-y-auto"
-            style={{ background: '#0a0a0b', border: '1px solid #1f1f21', maxHeight: 140 }}
+            style={{ background: '#0a0a0b', border: '1px solid #1f1f21', height: 168 }}
           >
-            {AGENTS.flatMap(agent =>
-              (currentLogs[agent.id] || []).map((line, li) => (
-                <div key={`${agent.id}-${li}`} className="flex items-center gap-2 py-0.5">
-                  <span style={{ color: agent.color }} className="font-bold flex-shrink-0 w-16">
+            {feed.map(({ agent: id, line }, i) => {
+              const agent = AGENTS.find(a => a.id === id) ?? AGENTS[0];
+              const ok = line.includes('✓') || line.includes('[OK]');
+              const warn = line.includes('[!]') || line.includes('⚠');
+              return (
+                <div key={i} className="flex items-center gap-2 py-0.5">
+                  <AgentMascot agent={agent.id} state="done" size={16} className="flex-shrink-0" />
+                  <span style={{ color: agent.color }} className="font-bold flex-shrink-0 w-14">
                     {agent.label}
                   </span>
-                  <span style={{ color: line.includes('✓') || line.includes('[OK]') ? '#4ade80' : '#9b9794' }}>
-                    › {line}
+                  <span style={{ color: ok ? '#4ade80' : warn ? '#fbbf24' : '#b5b2ad' }}>
+                    {line.replace(/^\[(OK|!)\]\s*/, '')}
                   </span>
                 </div>
-              ))
-            ).slice(-12)}
+              );
+            })}
             {!allDone && (
               <div className="flex items-center gap-2 py-0.5 text-white/25">
                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -302,9 +288,9 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
         {/* Footer progress bar */}
         <div className="h-1 bg-white/5">
           <div
-            className="h-full bg-gradient-to-r from-[#f97316] to-[#7c3aed] transition-all duration-500"
+            className="h-full bg-[#f97316] transition-all duration-500"
             style={{
-              width: `${(AGENTS.filter(a => agentStatus[a.id] === 'done').length / AGENTS.length) * 100}%`,
+              width: `${(AGENTS.filter(a => ['done', 'error'].includes(agentStatus[a.id])).length / AGENTS.length) * 100}%`,
             }}
           />
         </div>

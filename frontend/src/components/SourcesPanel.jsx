@@ -43,7 +43,7 @@ export default function SourcesPanel({
       <div className="w-10 h-full bg-[#1a1a1b] flex flex-col items-center py-4 border-r border-[#e4e2dc]">
         <button 
           onClick={onToggleCollapse}
-          className="p-1 rounded hover:bg-white/10 text-[#9b9794] hover:text-white transition-colors"
+          className="p-1 rounded hover:bg-white/10 text-[#6b6860] hover:text-white transition-colors"
           aria-label="Expand Sources Panel"
         >
           <ChevronRight className="w-5 h-5" />
@@ -61,7 +61,7 @@ export default function SourcesPanel({
         <div className="flex items-center gap-1">
           <button 
             onClick={onToggleCollapse}
-            className="p-1.5 rounded-md hover:bg-black/5 text-[#9b9794] transition-colors -mr-1.5"
+            className="p-1.5 rounded-md hover:bg-black/5 text-[#6b6860] transition-colors -mr-1.5"
             aria-label="Collapse panel"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -79,7 +79,7 @@ export default function SourcesPanel({
         </button>
 
         <div className="relative mb-4">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9b9794]" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b6860]" />
           <input 
             type="search"
             placeholder="Search sources..."
@@ -114,16 +114,16 @@ export default function SourcesPanel({
                 className="w-3.5 h-3.5 rounded border-[#c2c0bb] text-[#f97316] focus:ring-[#f97316] flex-shrink-0"
               />
               {s.type === 'image' ? (
-                <ImageIcon className="w-4 h-4 text-[#9b9794] flex-shrink-0" />
+                <ImageIcon className="w-4 h-4 text-[#6b6860] flex-shrink-0" />
               ) : (
-                <FileText className="w-4 h-4 text-[#9b9794] flex-shrink-0" />
+                <FileText className="w-4 h-4 text-[#6b6860] flex-shrink-0" />
               )}
               <span className="text-sm text-[#1c1b18] truncate flex-1 select-none" title={s.name}>
                 {s.name.length > 24 ? s.name.substring(0, 24) + '...' : s.name}
               </span>
               <button 
                 onClick={() => removeSource(s.id)}
-                className="hidden group-hover:flex p-1 rounded hover:bg-black/10 text-[#9b9794] hover:text-red-600 flex-shrink-0"
+                className="hidden group-hover:flex p-1 rounded hover:bg-black/10 text-[#6b6860] hover:text-red-600 flex-shrink-0"
                 aria-label="Remove source"
               >
                 <X className="w-3 h-3" />
@@ -131,7 +131,7 @@ export default function SourcesPanel({
             </div>
           ))}
           {filteredSources.length === 0 && (
-            <div className="text-center text-sm text-[#9b9794] mt-8">
+            <div className="text-center text-sm text-[#6b6860] mt-8">
               No sources found.
             </div>
           )}
@@ -154,7 +154,7 @@ export default function SourcesPanel({
               </div>
               <button 
                 onClick={() => setPreviewDoc(null)} 
-                className="p-1.5 rounded-md hover:bg-black/5 text-[#9b9794] transition-colors"
+                className="p-1.5 rounded-md hover:bg-black/5 text-[#6b6860] transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -174,7 +174,7 @@ export default function SourcesPanel({
                  </div>
                  <div className="skeleton h-4 w-full mb-4" />
                  <div className="skeleton h-4 w-4/5 mb-4" />
-                 <p className="text-center text-[#9b9794] mt-12 font-medium italic">Document preview simulation</p>
+                 <p className="text-center text-[#6b6860] mt-12 font-medium italic">Document preview simulation</p>
                </div>
             </div>
           </div>

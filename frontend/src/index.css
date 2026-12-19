@@ -4,6 +4,7 @@
 
 @theme {
   --font-sans: 'Outfit', sans-serif;
+  --font-outfit: 'Outfit', sans-serif; /* used by headings across components */
   --font-serif: 'Lora', serif;
   --font-mono: 'JetBrains Mono', monospace;
 
@@ -33,6 +34,7 @@
   --color-agent-b: #e11d48;
   --color-agent-c: #d97706;
   --color-agent-d: #2563eb;
+  --color-agent-e: #7c3aed;
 
   /* Status */
   --color-status-success: #16a34a;
@@ -42,6 +44,27 @@
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+/* ── Agent mascots ─────────────────────────────────────────── */
+.mascot__body, .mascot__tool { transform-box: fill-box; transform-origin: 50% 100%; }
+.mascot--running .mascot__body { animation: mascot-bob 0.9s ease-in-out infinite; }
+.mascot--running .mascot__tool { transform-origin: 30% 80%; animation: mascot-wiggle 0.9s ease-in-out infinite; }
+.mascot--done .mascot__body { animation: mascot-hop 0.5s ease-out 1; }
+@keyframes mascot-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes mascot-wiggle { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@keyframes mascot-hop { 0% { transform: translateY(0) scaleY(1); } 40% { transform: translateY(-6px) scaleY(1.04); } 100% { transform: translateY(0) scaleY(1); } }
+
+/* Visible keyboard focus everywhere */
+:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 html, body, #root {

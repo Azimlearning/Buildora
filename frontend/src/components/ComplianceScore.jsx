@@ -8,46 +8,6 @@ import { useState, useEffect } from 'react';
 import { CheckCircle2, XCircle, AlertTriangle, ChevronDown, ChevronRight, Shield, Info } from 'lucide-react';
 import { getComplianceScore } from '../api/client.js';
 
-const DEMO_COMPLIANCE = {
-  score: 74,
-  available: true,
-  categories: [
-    {
-      name: 'Contractor Registration',
-      items: [
-        { label: 'CIDB Grade G7 registration', status: 'pass' },
-        { label: 'PKK Class A certification', status: 'pass' },
-        { label: 'Company SSM registration', status: 'pass' },
-      ],
-    },
-    {
-      name: 'Insurance & Bonds',
-      items: [
-        { label: 'OSHC insurance (valid)', status: 'pass' },
-        { label: 'Performance bond 5%', status: 'pass' },
-        { label: 'Public liability RM 1M', status: 'warn' },
-      ],
-    },
-    {
-      name: 'Structural & Engineering',
-      items: [
-        { label: 'Structural PE endorsement', status: 'fail' },
-        { label: 'Geotechnical report', status: 'pass' },
-        { label: 'Load calculation submission', status: 'pass' },
-      ],
-    },
-    {
-      name: 'Safety & Permits',
-      items: [
-        { label: 'BOMBA fire safety clearance', status: 'fail' },
-        { label: 'Fire escape compliance', status: 'pass' },
-        { label: 'Site safety plan (HIRARC)', status: 'pass' },
-        { label: 'OSH officer appointment', status: 'pass' },
-      ],
-    },
-  ],
-};
-
 function StatusIcon({ status }) {
   if (status === 'pass') return <CheckCircle2 className="w-4 h-4 text-[#16a34a] flex-shrink-0" />;
   if (status === 'fail') return <XCircle className="w-4 h-4 text-[#dc2626] flex-shrink-0" />;
@@ -67,7 +27,7 @@ function CategoryAccordion({ category }) {
         className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#fafaf8] cursor-pointer transition-colors duration-150"
       >
         <div className="flex items-center gap-2.5">
-          {open ? <ChevronDown className="w-4 h-4 text-[#9b9794]" /> : <ChevronRight className="w-4 h-4 text-[#9b9794]" />}
+          {open ? <ChevronDown className="w-4 h-4 text-[#6b6860]" /> : <ChevronRight className="w-4 h-4 text-[#6b6860]" />}
           <span className="font-medium text-sm text-[#1c1b18]">{category.name}</span>
         </div>
         <span className="text-xs text-[#6b6860]">{passCount}/{category.items.length} passed</span>
@@ -104,7 +64,7 @@ export default function ComplianceScore({ projectId, demoData }) {
     if (demoData) { setData(demoData); setLoading(false); return; }
     getComplianceScore(projectId)
       .then((res) => { setData(res); setLoading(false); })
-      .catch(() => { setData(DEMO_COMPLIANCE); setLoading(false); });
+      .catch((err) => { setData({ available: false, error: err.message }); setLoading(false); });
   }, [projectId, demoData]);
 
   if (loading) return <ScoreSkeleton />;
@@ -114,9 +74,13 @@ export default function ComplianceScore({ projectId, demoData }) {
       <div className="card p-5 border-l-4 border-l-[#d97706] flex items-start gap-3">
         <Info className="w-5 h-5 text-[#d97706] flex-shrink-0 mt-0.5" />
         <div>
-          <p className="font-semibold text-sm text-[#1c1b18]">Compliance check unavailable</p>
+          <p className="font-semibold text-sm text-[#1c1b18]">
+            {data?.error ? "Couldn't load the compliance check" : 'Not checked yet'}
+          </p>
           <p className="text-sm text-[#6b6860] mt-0.5">
-            Permit compliance check is not available in this build. The project runs as a 3-agent system.
+            {data?.error
+              ? `The server didn't respond (${data.error}). Check the backend is running and try again.`
+              : (data?.note ?? 'Upload documents and the agents will check them against the CIDB / DBKL checklist.')}
           </p>
         </div>
       </div>
@@ -125,7 +89,6 @@ export default function ComplianceScore({ projectId, demoData }) {
 
   const score = data.score ?? 0;
   const barColor = score >= 80 ? '#16a34a' : score >= 60 ? '#d97706' : '#dc2626';
-  const canGenerate = score >= 60;
 
   return (
     <div className="space-y-5 animate-fade-in">

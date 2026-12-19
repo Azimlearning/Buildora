@@ -1,11 +1,12 @@
 /**
- * ReportDownload.jsx — PDF, XLSX and CIBD document generation & download.
+ * ReportDownload.jsx — PDF, XLSX and CIDB document generation & download.
  * Calls POST /api/reports/:id/generate and GET /api/reports/:id/download/:format
  */
 import { useState, useEffect, useRef } from 'react';
 import {
   FileText, FileSpreadsheet, Download, Loader2, Clock,
-  CheckCircle2, Shield, RefreshCw, ChevronDown, ChevronUp, AlertTriangle
+  CheckCircle2, Shield, RefreshCw, ChevronDown, ChevronUp, AlertTriangle,
+  ClipboardList, HardHat, Flag, ShieldCheck,
 } from 'lucide-react';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
@@ -33,10 +34,10 @@ async function saveFromApi(url, filename) {
 
 // CIDB document types from knowledge_base
 const CIBD_DOCS = [
-  { key: 'pre_construction_checklist', label: 'Pre-Construction Checklist', icon: '📋', desc: 'Form of Tender, Letter of Award, Works Programme, CTMP, JHA' },
-  { key: 'during_construction_checklist', label: 'During Construction Register', icon: '🏗️', desc: 'Early Warning Register, Interim Certificates, Mill Certificates, COA' },
-  { key: 'handover_checklist', label: 'Handover Checklist', icon: '🏁', desc: 'CPC, CMGD, Final Certificate, Certificate of Determination Cost' },
-  { key: 'compliance_report', label: 'CIDB Compliance Report', icon: '✅', desc: 'Contractor grade validation, required docs, compliance gaps analysis' },
+  { key: 'pre_construction_checklist', label: 'Pre-Construction Checklist', icon: ClipboardList, desc: 'Form of Tender, Letter of Award, Works Programme, CTMP, JHA' },
+  { key: 'during_construction_checklist', label: 'During Construction Register', icon: HardHat, desc: 'Early Warning Register, Interim Certificates, Mill Certificates, COA' },
+  { key: 'handover_checklist', label: 'Handover Checklist', icon: Flag, desc: 'CPC, CMGD, Final Certificate, Certificate of Determination Cost' },
+  { key: 'compliance_report', label: 'CIDB Compliance Report', icon: ShieldCheck, desc: 'Contractor grade validation, required docs, compliance gaps analysis' },
 ];
 
 function StatusBadge({ status }) {
@@ -70,7 +71,7 @@ function ReportCard({ type, icon: Icon, iconColor, title, description, status, o
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-sm text-[#1c1b18]">{title}</p>
-          <p className="text-xs text-[#9b9794] mt-0.5 leading-relaxed">{description}</p>
+          <p className="text-xs text-[#6b6860] mt-0.5 leading-relaxed">{description}</p>
           <div className="mt-2">
             <StatusBadge status={status} />
           </div>
@@ -118,10 +119,10 @@ function ReportCard({ type, icon: Icon, iconColor, title, description, status, o
 function CibdDocCard({ doc, projectId, generating, onGenerate, status }) {
   return (
     <div className="flex items-center gap-4 p-4 rounded-xl border border-[#e4e2dc] bg-white hover:shadow-sm transition-shadow">
-      <div className="text-2xl flex-shrink-0">{doc.icon}</div>
+      <div className="w-9 h-9 rounded-lg bg-[#fff7ed] flex items-center justify-center flex-shrink-0"><doc.icon className="w-5 h-5 text-[#c2410c]" aria-hidden="true" /></div>
       <div className="flex-1 min-w-0">
         <p className="font-semibold text-sm text-[#1c1b18]">{doc.label}</p>
-        <p className="text-[11px] text-[#9b9794] mt-0.5 truncate">{doc.desc}</p>
+        <p className="text-[11px] text-[#6b6860] mt-0.5 truncate">{doc.desc}</p>
       </div>
       <div className="flex-shrink-0">
         {status === 'generating' ? (
@@ -269,7 +270,7 @@ export default function ReportDownload({ projectId, project }) {
     <div className="space-y-6 animate-fade-in pb-8">
       <div>
         <h3 className="font-semibold text-[#1c1b18] text-base font-outfit mb-1">Reports</h3>
-        <p className="text-xs text-[#9b9794]">Generate project reports and CIBD-specific compliance documents.</p>
+        <p className="text-xs text-[#6b6860]">Generate project reports and CIDB-specific compliance documents.</p>
       </div>
 
       {error && (
@@ -318,11 +319,11 @@ export default function ReportDownload({ projectId, project }) {
               <Shield className="w-4 h-4 text-blue-600" />
             </div>
             <div>
-              <h4 className="font-semibold text-sm text-[#1c1b18] font-outfit">CIBD Compliance Documents</h4>
-              <p className="text-[11px] text-[#9b9794]">Generate standard CIDB forms and checklists</p>
+              <h4 className="font-semibold text-sm text-[#1c1b18] font-outfit">CIDB Compliance Documents</h4>
+              <p className="text-[11px] text-[#6b6860]">Generate standard CIDB forms and checklists</p>
             </div>
           </div>
-          {cibdExpanded ? <ChevronUp className="w-4 h-4 text-[#9b9794]" /> : <ChevronDown className="w-4 h-4 text-[#9b9794]" />}
+          {cibdExpanded ? <ChevronUp className="w-4 h-4 text-[#6b6860]" /> : <ChevronDown className="w-4 h-4 text-[#6b6860]" />}
         </div>
 
         {cibdExpanded && (
