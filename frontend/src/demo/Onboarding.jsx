@@ -79,7 +79,7 @@ function config(navigate, pictures) {
     scrollOffset: 72,
     launcher: {
       label: 'Hosted demo',
-      position: { right: '16px', bottom: '16px' },
+      position: { left: '16px', bottom: '16px' },
       info: {
         title: 'Buildora, hosted demo',
         lines: [
@@ -189,7 +189,7 @@ function config(navigate, pictures) {
             target: 'chat-suggestions', title: 'Ask about the project', before: expand('Chat'),
             text: "Press a question: a free AI model answers from this project's own data.", action: 'click', afterClickMs: 400,
           },
-          { target: 'chat-input', before: ensureChatOpen, title: 'Your own question', text: 'Ask anything about the project. The Hosted demo pill (bottom right) replays any chapter.', after: collapse('Chat') },
+          { target: 'chat-input', before: ensureChatOpen, title: 'Your own question', text: 'Ask anything about the project. The Hosted demo pill (bottom left) replays any chapter.', after: collapse('Chat') },
         ],
       },
     ],

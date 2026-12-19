@@ -46,6 +46,10 @@
   box-sizing: border-box;
 }
 
+/* The "Hosted demo" pill lives bottom-left: at the bottom right it covered the chat's Send button */
+html .ob-launcher { right: auto; left: 16px; align-items: flex-start; }
+@media (max-width: 520px) { html .ob-launcher { right: auto; left: 10px; } }
+
 /* Hosted-demo onboarding (public/onboarding/ob-tour.css) in Buildora's colours.
    html:root outranks the engine's own :root defaults, which load later. */
 html:root {
