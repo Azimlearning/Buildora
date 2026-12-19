@@ -134,7 +134,9 @@ class AgentA:
             for ef in reversed(all_extracted_fields):
                 f = ef.get("fields", {})
                 if f and not ef.get("error"):
-                    merged.update(f)
+                    # Only real values: an empty field in one document must not
+                    # wipe out a value another document provided
+                    merged.update({k: v for k, v in f.items() if v not in (None, "", [], {}, 0, 0.0)})
 
             update_data = {}
             # Map extracted fields to project-level keys
@@ -150,6 +152,7 @@ class AgentA:
                 "contract_value": "contract_value",
                 "project_type": "project_type",
                 "documents_found": "documents_found",
+                "milestones": "milestones",
                 "_extraction_method": "_extraction_method",
                 "_confidence_score": "_confidence_score",
             }

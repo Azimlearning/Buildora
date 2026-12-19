@@ -14,6 +14,8 @@ Reports include:
 from typing import Dict, Any
 import os
 from datetime import datetime
+from xml.sax.saxutils import escape
+import tempfile
 from backend.core.clock import utc_now
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -104,7 +106,7 @@ class ReportGenerator:
         Returns:
             Path to generated PDF file
         """
-        output_path = f"/tmp/buildora_report_{project_id}.pdf"
+        output_path = os.path.join(tempfile.gettempdir(), f"buildora_report_{project_id}.pdf")
         doc = SimpleDocTemplate(
             output_path, 
             pagesize=A4,
@@ -121,7 +123,7 @@ class ReportGenerator:
         
         story.append(Paragraph("BUILDORA EXECUTIVE SUMMARY", self.styles['ExecutiveTitle']))
         story.append(Paragraph(
-            f"<b>Project:</b> {project_name.upper()} | "
+            f"<b>Project:</b> {escape(project_name.upper())} | "
             f"<b>Generated:</b> {utc_now().strftime('%B %d, %Y - %H:%M UTC')}",
             self.styles['ExecutiveSubtitle']
         ))
@@ -151,7 +153,7 @@ class ReportGenerator:
     ) -> str:
         """Generate compliance-focused summary PDF."""
         # For brevity, reuse a simpler version for the specific compliance report
-        output_path = f"/tmp/compliance_summary_{project_id}.pdf"
+        output_path = os.path.join(tempfile.gettempdir(), f"compliance_summary_{project_id}.pdf")
         doc = SimpleDocTemplate(output_path, pagesize=A4)
         story = []
 
@@ -188,50 +190,56 @@ class ReportGenerator:
         doc.build(story)
         return output_path
 
+    @staticmethod
+    def _project_fields(project_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Project-level values (already merged across documents by Agent A)."""
+        project = dict(project_data.get('project', {}) or {})
+        # Fall back to extracted fields for anything the project record lacks
+        for ext in project_data.get('extracted_fields', []) or []:
+            for k, v in (ext.get('fields', {}) or {}).items():
+                if v not in (None, '', [], {}, 0, 0.0) and not project.get(k):
+                    project[k] = v
+        return project
+
+    @staticmethod
+    def _money(value: Any, compact: bool = False) -> str:
+        try:
+            amount = float(str(value).replace(',', '').replace('RM', '').strip())
+        except (TypeError, ValueError):
+            return str(value) if value else 'N/A'
+        if not amount:
+            return 'N/A'
+        if compact and amount >= 1_000_000:
+            return f"RM {amount / 1_000_000:,.1f}M"
+        return f"RM {amount:,.2f}"
+
     def _build_key_metrics_grid(self, project_data: Dict[str, Any]) -> list:
         """Build a 3-column grid showing key project metrics."""
-        extracted_list = project_data.get('extracted_fields', [])
-        
-        # Try to find a contract value across all extracted docs
-        contract_value = "N/A"
-        overall_confidence = "N/A"
-        for ext in extracted_list:
-            fields = ext.get('fields', {})
-            val = fields.get('contract_value')
-            if val and str(val) != "0.0":
-                try:
-                    contract_value = f"RM {float(val):,.2f}"
-                    break
-                except ValueError:
-                    contract_value = str(val)
-            
-            conf = fields.get('_confidence_score')
-            if conf:
-                overall_confidence = f"{conf * 100:.0f}%"
+        project = self._project_fields(project_data)
+        compliance = project_data.get('compliance_score', {}) or {}
+        score = compliance.get('score', 0) or 0
+        score_color = '#16a34a' if score >= 80 else '#ca8a04' if score >= 60 else '#dc2626'
 
-        compliance = project_data.get('compliance_score', {})
-        score = compliance.get('score', 0)
-        
-        # Color code the score
-        score_color = '#16a34a' if score >= 80 else '#ca8a04' if score >= 50 else '#dc2626'
-        
-        # Create metric cells
-        cell1 = [
-            Paragraph("CONTRACT VALUE", self.styles['KeyMetricLabel']),
-            Paragraph(contract_value, self.styles['KeyMetricValue'])
-        ]
-        
-        cell2 = [
-            Paragraph("COMPLIANCE SCORE", self.styles['KeyMetricLabel']),
-            Paragraph(f"<font color='{score_color}'>{score:.1f}%</font>", self.styles['KeyMetricValue'])
-        ]
-        
-        cell3 = [
-            Paragraph("DATA CONFIDENCE", self.styles['KeyMetricLabel']),
-            Paragraph(overall_confidence, self.styles['KeyMetricValue'])
+        monitoring = project.get('monitoring_results', {}) or {}
+        late = len(monitoring.get('delay_alerts', []) or [])
+        milestones = project.get('milestones', []) or []
+        if not milestones:
+            schedule, schedule_color = 'No milestones', '#64748b'
+        elif late:
+            schedule, schedule_color = f"{late} late", '#dc2626'
+        else:
+            schedule, schedule_color = 'On track', '#16a34a'
+
+        cells = [
+            [Paragraph("CONTRACT VALUE", self.styles['KeyMetricLabel']),
+             Paragraph(self._money(project.get('contract_value'), compact=True), self.styles['KeyMetricValue'])],
+            [Paragraph("CIDB COMPLIANCE", self.styles['KeyMetricLabel']),
+             Paragraph(f"<font color='{score_color}'>{score:.0f}%</font>", self.styles['KeyMetricValue'])],
+            [Paragraph("SCHEDULE", self.styles['KeyMetricLabel']),
+             Paragraph(f"<font color='{schedule_color}'>{schedule}</font>", self.styles['KeyMetricValue'])],
         ]
 
-        table = Table([[cell1, cell2, cell3]], colWidths=[2.1*inch, 2.1*inch, 2.1*inch])
+        table = Table([cells], colWidths=[2.1*inch, 2.1*inch, 2.1*inch])
         table.setStyle(TableStyle([
             ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
@@ -241,47 +249,46 @@ class ReportGenerator:
             ('TOPPADDING', (0, 0), (-1, -1), 15),
             ('BOTTOMPADDING', (0, 0), (-1, -1), 15),
         ]))
-        
         return [table]
 
     def _build_alerts_section(self, project_data: Dict[str, Any]) -> list:
-        """Highlight critical alerts or non-compliance issues."""
+        """Highlight schedule, cost and compliance issues raised by the agents."""
         elements = []
-        alerts = project_data.get('alerts', [])
-        
+        alerts = project_data.get('alerts', []) or []
         if alerts:
-            elements.append(Paragraph("CRITICAL ALERTS", self.styles['SectionHeader']))
+            elements.append(Paragraph("ALERTS", self.styles['SectionHeader']))
             for alert in alerts:
-                msg = alert.get('message', 'Unknown alert')
-                elements.append(Paragraph(f"⚠️ {msg}", self.styles['AlertBox']))
+                msg = alert.get('message') or alert.get('impact_description') or alert.get('title') or 'Alert'
+                # Helvetica has no emoji glyphs, so use a plain marker
+                elements.append(Paragraph(f"<b>!</b>&nbsp;&nbsp;{escape(str(msg))}", self.styles['AlertBox']))
             elements.append(Spacer(1, 0.2 * inch))
-            
         return elements
 
+    _DETAIL_LABELS = [
+        ('name', 'Project'), ('contractor', 'Contractor'), ('client', 'Client'),
+        ('cidb_registration', 'CIDB registration'), ('cidb_grade', 'CIDB grade'),
+        ('location', 'Location'), ('contract_value', 'Contract value'),
+        ('start_date', 'Start date'), ('end_date', 'Completion date'),
+        ('project_type', 'Project type'), ('scope', 'Scope'),
+    ]
+
     def _build_details_table(self, project_data: Dict[str, Any]) -> list:
-        """Build a clean table of extracted fields."""
+        """Project details, then the milestone schedule, as readable tables."""
         elements = [Paragraph("PROJECT DETAILS", self.styles['SectionHeader'])]
-        
-        # Aggregate the best fields from all documents
-        best_fields = {}
-        for ext in project_data.get('extracted_fields', []):
-            fields = ext.get('fields', {})
-            for k, v in fields.items():
-                if not str(k).startswith('_') and v and str(v) != "0.0":
-                    if k not in best_fields or len(str(v)) > len(str(best_fields[k])):
-                        best_fields[k] = v
-                        
-        if not best_fields:
-            elements.append(Paragraph("No detailed fields extracted.", self.styles['Normal']))
-            return elements
+        project = self._project_fields(project_data)
 
         data = []
-        for key, value in best_fields.items():
-            clean_key = key.replace('_', ' ').title()
-            data.append([
-                Paragraph(f"<b>{clean_key}</b>", self.styles['Normal']), 
-                Paragraph(str(value), self.styles['Normal'])
-            ])
+        for key, label in self._DETAIL_LABELS:
+            value = project.get(key)
+            if key == 'contract_value':
+                value = self._money(value) if value else None
+            if value in (None, '', 'Unknown Contractor', 'general'):
+                continue
+            data.append([Paragraph(f"<b>{label}</b>", self.styles['Normal']), Paragraph(escape(str(value)), self.styles['Normal'])])
+
+        if not data:
+            elements.append(Paragraph("No project details extracted yet.", self.styles['Normal']))
+            return elements
 
         t = Table(data, colWidths=[2*inch, 4.3*inch])
         t.setStyle(TableStyle([
@@ -293,28 +300,49 @@ class ReportGenerator:
             ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
         ]))
         elements.append(t)
+
+        milestones = project.get('milestones', []) or []
+        if milestones:
+            elements.append(Spacer(1, 0.3 * inch))
+            elements.append(Paragraph("SCHEDULE", self.styles['SectionHeader']))
+            rows = [['Milestone', 'Planned', 'Actual', 'Status']]
+            for m in sorted(milestones, key=lambda m: str(m.get('planned_end_date') or '')):
+                rows.append([
+                    Paragraph(escape(str(m.get('name', ''))), self.styles['Normal']),
+                    m.get('planned_end_date') or '-',
+                    m.get('actual_end_date') or '-',
+                    str(m.get('status', '')).replace('_', ' ').capitalize(),
+                ])
+            mt = Table(rows, colWidths=[2.9*inch, 1.15*inch, 1.15*inch, 1.1*inch])
+            mt.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1e293b')),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+                ('TOPPADDING', (0, 0), (-1, -1), 6),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ]))
+            elements.append(mt)
         return elements
 
     def _build_compliance_breakdown(self, project_data: Dict[str, Any]) -> list:
-        """Build compliance document breakdown table."""
+        """Every missing checklist document, mandatory ones first."""
         elements = []
-        compliance = project_data.get('compliance_score', {})
-        gaps = compliance.get('gaps', [])
-        
+        compliance = project_data.get('compliance_score', {}) or {}
+        gaps = sorted(compliance.get('gaps', []) or [], key=lambda g: not g.get('mandatory'))
         if not gaps:
             return elements
-            
-        elements.append(Paragraph("MISSING COMPLIANCE DOCUMENTS", self.styles['SectionHeader']))
-        
-        data = [['Document Type', 'Mandatory', 'Impact']]
-        for gap in gaps[:5]:  # Show top 5 gaps
+
+        elements.append(Paragraph(f"MISSING COMPLIANCE DOCUMENTS ({len(gaps)})", self.styles['SectionHeader']))
+        data = [['Document', 'Mandatory', 'Impact']]
+        for gap in gaps:
             data.append([
-                Paragraph(gap.get('description_en', 'Unknown'), self.styles['Normal']),
-                'Yes' if gap.get('mandatory') else 'No',
+                Paragraph(escape(gap.get('description_en', 'Unknown')), self.styles['Normal']),
+                'Yes' if gap.get('mandatory') else 'If applicable',
                 'High' if gap.get('mandatory') else 'Low'
             ])
-            
-        t = Table(data, colWidths=[3.5*inch, 1.4*inch, 1.4*inch])
+        t = Table(data, colWidths=[3.5*inch, 1.4*inch, 1.4*inch], repeatRows=1)
         t.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1e293b')),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),

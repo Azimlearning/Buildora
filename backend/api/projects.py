@@ -65,12 +65,12 @@ async def list_projects():
     db = get_firestore_client()
     projects = await db.list_projects()
 
-    # Add health score to each project
+    # Always recompute (same formula as GET /projects/{id}) so the list and the
+    # project page never disagree because of a stale stored value
     for project in projects:
-        if "health_score" not in project:
-            health_data = calculate_health_score(project)
-            project["health_score"] = health_data["score"]
-            project["health_breakdown"] = health_data["breakdown"]
+        health_data = calculate_health_score(project)
+        project["health_score"] = health_data["score"]
+        project["health_breakdown"] = health_data["breakdown"]
 
     return projects
 

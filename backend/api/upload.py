@@ -255,7 +255,7 @@ async def upload_documents(
         project_id = await db.create_project(project_data)
 
     # Create project-specific upload directory
-    upload_dir = f"uploads/{project_id}"
+    upload_dir = os.path.join(os.getenv("BUILDORA_UPLOAD_DIR", "uploads"), project_id)
     os.makedirs(upload_dir, exist_ok=True)
 
     # Save uploaded files

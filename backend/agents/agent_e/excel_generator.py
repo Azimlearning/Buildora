@@ -12,6 +12,8 @@ Reports include:
 
 from typing import Dict, Any, List
 from datetime import datetime
+import os
+import tempfile
 from backend.core.clock import utc_now
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -46,7 +48,7 @@ class ExcelGenerator:
         Returns:
             Path to generated XLSX file
         """
-        output_path = f"/tmp/cost_tracker_{project_id}.xlsx"
+        output_path = os.path.join(tempfile.gettempdir(), f"cost_tracker_{project_id}.xlsx")
         wb = Workbook()
 
         # Remove default sheet
@@ -113,12 +115,18 @@ class ExcelGenerator:
         ws.column_dimensions['A'].width = 25
         ws.column_dimensions['B'].width = 40
 
-    def _create_cost_breakdown_sheet(self, wb: Workbook, project_data: Dict[str, Any]):
-        """Create cost breakdown sheet."""
-        ws = wb.create_sheet("Cost Breakdown")
+    @staticmethod
+    def _project(project_data: Dict[str, Any]) -> Dict[str, Any]:
+        return project_data.get('project', {}) or {}
 
-        # Headers
-        headers = ['Category', 'Budgeted (RM)', 'Actual (RM)', 'Variance (RM)', 'Variance (%)']
+    @staticmethod
+    def _amount(value: Any) -> float:
+        try:
+            return float(str(value).replace(',', '').replace('RM', '').strip())
+        except (TypeError, ValueError):
+            return 0.0
+
+    def _header_row(self, ws, headers):
         for col, header in enumerate(headers, 1):
             cell = ws.cell(row=1, column=col, value=header)
             cell.font = self.header_font
@@ -126,90 +134,106 @@ class ExcelGenerator:
             cell.alignment = Alignment(horizontal='center')
             cell.border = self.border
 
-        # Sample cost data (to be replaced with real data from extracted fields)
-        cost_categories = [
-            ['Materials', 150000, 145000, -5000, -3.33],
-            ['Labor', 200000, 210000, 10000, 5.00],
-            ['Equipment', 80000, 82000, 2000, 2.50],
-            ['Permits & Fees', 30000, 28000, -2000, -6.67],
-            ['Contingency', 40000, 35000, -5000, -12.50],
-        ]
+    def _cost_rows(self, project: Dict[str, Any]):
+        """Real budget vs spend: per milestone, else per budget category, else contract total."""
+        rows = []
+        for m in project.get('milestones', []) or []:
+            budget, spent = self._amount(m.get('budget_allocated')), self._amount(m.get('budget_spent'))
+            if budget or spent:
+                rows.append((m.get('name', 'Milestone'), budget, spent if spent else None))
+        if rows:
+            return rows
+        baseline = project.get('baseline_budget') or {}
+        actual = project.get('actual_costs') or {}
+        if isinstance(baseline, dict) and baseline:
+            return [(k, self._amount(v), self._amount(actual[k]) if k in actual else None) for k, v in baseline.items()]
+        contract = self._amount(project.get('contract_value'))
+        return [('Contract value (no breakdown in documents)', contract, None)] if contract else []
 
-        row = 2
-        for category_data in cost_categories:
-            for col, value in enumerate(category_data, 1):
-                cell = ws.cell(row=row, column=col, value=value)
+    def _create_cost_breakdown_sheet(self, wb: Workbook, project_data: Dict[str, Any]):
+        """Budget vs actual spend from the project's own data (never sample figures)."""
+        ws = wb.create_sheet("Cost Breakdown")
+        self._header_row(ws, ['Item', 'Budgeted (RM)', 'Actual (RM)', 'Variance (RM)', 'Variance (%)'])
+
+        rows = self._cost_rows(self._project(project_data))
+        r = 2
+        for name, budget, spent in rows:
+            variance = (spent - budget) if spent is not None else None
+            pct = (variance / budget) if (variance is not None and budget) else None
+            values = [name, budget or None, spent, variance, pct]
+            for col, value in enumerate(values, 1):
+                cell = ws.cell(row=r, column=col, value=value)
                 cell.border = self.border
-                if col > 1:  # Numeric columns
+                if col in (2, 3, 4):
+                    cell.number_format = '#,##0.00'
                     cell.alignment = Alignment(horizontal='right')
-                    if col in [2, 3, 4]:  # Currency columns
-                        cell.number_format = '#,##0.00'
-                    elif col == 5:  # Percentage column
-                        cell.number_format = '0.00%'
-                        # Color code variance
-                        if value > 0:
-                            cell.font = Font(color="FF0000")  # Red for over budget
-                        else:
-                            cell.font = Font(color="00FF00")  # Green for under budget
-            row += 1
+                elif col == 5:
+                    cell.number_format = '0.00%'  # value is a fraction, e.g. 0.05 = 5%
+                    cell.alignment = Alignment(horizontal='right')
+                    if isinstance(value, float):
+                        cell.font = Font(color="B91C1C" if value > 0 else "15803D")
+            r += 1
 
-        # Total row
-        total_row = row
-        ws[f'A{total_row}'] = 'TOTAL'
-        ws[f'A{total_row}'].font = Font(bold=True)
-        ws[f'B{total_row}'] = f'=SUM(B2:B{row-1})'
-        ws[f'C{total_row}'] = f'=SUM(C2:C{row-1})'
-        ws[f'D{total_row}'] = f'=SUM(D2:D{row-1})'
-        ws[f'E{total_row}'] = f'=D{total_row}/B{total_row}'
+        if not rows:
+            ws.cell(row=2, column=1, value="No budget or contract value found in the uploaded documents.")
+        elif all(spent is None for _, _, spent in rows):
+            ws.cell(row=r + 1, column=1,
+                    value="No spend recorded yet. Log spend per milestone in Buildora to track variance.").font = Font(italic=True)
+        elif len(rows) > 1:
+            ws[f'A{r}'] = 'TOTAL'
+            ws[f'B{r}'] = f'=SUM(B2:B{r-1})'
+            ws[f'C{r}'] = f'=SUM(C2:C{r-1})'
+            ws[f'D{r}'] = f'=SUM(D2:D{r-1})'
+            ws[f'E{r}'] = f'=IF(B{r}=0,"",D{r}/B{r})'
+            for col in range(1, 6):
+                cell = ws.cell(row=r, column=col)
+                cell.font = Font(bold=True)
+                cell.fill = PatternFill(start_color="E0E0E0", end_color="E0E0E0", fill_type="solid")
+                cell.border = self.border
+                if col in (2, 3, 4):
+                    cell.number_format = '#,##0.00'
+                elif col == 5:
+                    cell.number_format = '0.00%'
 
-        for col in range(1, 6):
-            cell = ws.cell(row=total_row, column=col)
-            cell.font = Font(bold=True)
-            cell.fill = PatternFill(start_color="E0E0E0", end_color="E0E0E0", fill_type="solid")
-            cell.border = self.border
-
-        # Auto-adjust column widths
-        for col in range(1, 6):
+        ws.column_dimensions['A'].width = 42
+        for col in range(2, 6):
             ws.column_dimensions[get_column_letter(col)].width = 18
 
     def _create_timeline_sheet(self, wb: Workbook, project_data: Dict[str, Any]):
-        """Create timeline tracking sheet."""
+        """The project's real milestones with delay in days."""
         ws = wb.create_sheet("Timeline")
+        self._header_row(ws, ['Milestone', 'Planned Date', 'Actual Date', 'Status', 'Delay (Days)'])
 
-        # Headers
-        headers = ['Milestone', 'Planned Date', 'Actual Date', 'Status', 'Delay (Days)']
-        for col, header in enumerate(headers, 1):
-            cell = ws.cell(row=1, column=col, value=header)
-            cell.font = self.header_font
-            cell.fill = self.header_fill
-            cell.alignment = Alignment(horizontal='center')
-            cell.border = self.border
+        def parse(d):
+            try:
+                return datetime.strptime(str(d)[:10], '%Y-%m-%d')
+            except (TypeError, ValueError):
+                return None
 
-        # Sample timeline data (to be replaced with real data)
-        milestones = [
-            ['Project Kickoff', '2026-01-01', '2026-01-01', 'Completed', 0],
-            ['Design Approval', '2026-02-15', '2026-02-20', 'Completed', 5],
-            ['Permit Submission', '2026-03-01', '2026-03-05', 'Completed', 4],
-            ['Construction Start', '2026-04-01', 'Pending', 'In Progress', 0],
-            ['Phase 1 Complete', '2026-06-30', 'Pending', 'Pending', 0],
-        ]
+        today = utc_now()
+        milestones = sorted(self._project(project_data).get('milestones', []) or [],
+                            key=lambda m: str(m.get('planned_end_date') or ''))
+        if not milestones:
+            ws.cell(row=2, column=1, value="No milestones yet. Upload a schedule or add milestones in Buildora.")
 
-        row = 2
-        for milestone_data in milestones:
-            for col, value in enumerate(milestone_data, 1):
-                cell = ws.cell(row=row, column=col, value=value)
+        for r, m in enumerate(milestones, start=2):
+            planned, actual = parse(m.get('planned_end_date')), parse(m.get('actual_end_date'))
+            status = str(m.get('status', '')).replace('_', ' ').capitalize()
+            if planned and actual:
+                delay = max(0, (actual - planned).days)
+            elif planned and m.get('status') != 'completed':
+                delay = max(0, (today - planned).days)
+            else:
+                delay = 0
+            values = [m.get('name', ''), m.get('planned_end_date') or '', m.get('actual_end_date') or '', status, delay]
+            for col, value in enumerate(values, 1):
+                cell = ws.cell(row=r, column=col, value=value)
                 cell.border = self.border
-                if col in [2, 3]:  # Date columns
+                if col in (2, 3, 5):
                     cell.alignment = Alignment(horizontal='center')
-                elif col == 5:  # Delay column
-                    cell.alignment = Alignment(horizontal='center')
-                    if isinstance(value, (int, float)) and value > 0:
-                        cell.font = Font(color="FF0000")  # Red for delays
-            row += 1
+                if col == 5 and delay > 0:
+                    cell.font = Font(color="B91C1C")
 
-        # Auto-adjust column widths
-        ws.column_dimensions['A'].width = 25
-        ws.column_dimensions['B'].width = 15
-        ws.column_dimensions['C'].width = 15
-        ws.column_dimensions['D'].width = 15
-        ws.column_dimensions['E'].width = 15
+        ws.column_dimensions['A'].width = 42
+        for col in 'BCDE':
+            ws.column_dimensions[col].width = 15

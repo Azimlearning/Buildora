@@ -14,6 +14,7 @@ from firebase_admin import credentials
 import os
 import json
 import pathlib
+import threading
 from backend.core.config import get_settings
 
 # Path for the persistent mock DB (survives uvicorn --reload).
@@ -40,15 +41,24 @@ def _load_mock_db() -> Dict:
     return _EMPTY_MOCK()
 
 
+_MOCK_DB_LOCK = threading.Lock()
+
+
 def _save_mock_db(db: Dict) -> None:
-    """Persist mock DB to JSON file atomically."""
-    try:
-        tmp = _MOCK_DB_PATH.with_suffix(".tmp")
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(db, f, indent=2, default=str)
-        tmp.replace(_MOCK_DB_PATH)
-    except Exception as e:
-        print(f"[MockDB] Failed to save {_MOCK_DB_PATH}: {e}")
+    """Persist mock DB to JSON file atomically.
+
+    The pipeline runs in a background thread while requests are served, so
+    saves are serialised; otherwise two writers collide on the temp file
+    (WinError 32 on Windows) and changes are lost.
+    """
+    with _MOCK_DB_LOCK:
+        try:
+            tmp = _MOCK_DB_PATH.with_suffix(".tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(db, f, indent=2, default=str)
+            tmp.replace(_MOCK_DB_PATH)
+        except Exception as e:
+            print(f"[MockDB] Failed to save {_MOCK_DB_PATH}: {e}")
 
 
 class FirestoreClient:

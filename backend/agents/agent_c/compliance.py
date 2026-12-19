@@ -281,43 +281,42 @@ class ComplianceResult:
             "categories": categories,
         }
 
-    def _build_categories(self) -> List[Dict[str, Any]]:
-        """Build category structure for frontend accordion display."""
-        # Map checklist items to categories
-        category_map = {
-            "Contractor Registration": ["KM-01", "KM-02", "KM-03"],
-            "Insurance & Bonds": ["KM-04", "KM-05", "KM-06"],
-            "Structural & Engineering": ["KM-16", "KM-17"],
-            "Safety & Permits": ["KM-07", "KM-20", "KM-21"],
-        }
+    # Sections of the DBKL planning-permission (P2-KM) checklist
+    _KM_SECTIONS = [
+        ("Forms & declarations", range(1, 10)),
+        ("Plans, surveys & photos", range(10, 15)),
+        ("Technical reports & impact assessments", range(15, 20)),
+        ("Agency clearances", range(20, 23)),
+    ]
 
-        categories = []
+    def _build_categories(self) -> List[Dict[str, Any]]:
+        """Group every checklist item under its real checklist section (frontend accordion)."""
         gap_ids = {g.get("id", "") for g in self.gaps}
 
-        for cat_name, item_ids in category_map.items():
-            items = []
-            for item_id in item_ids:
-                # Find the gap with this ID
-                gap = next((g for g in self.gaps if g.get("id") == item_id), None)
-                if gap:
+        if self.stage in ("", "P2-KM") and (not self.gaps or any(i.startswith("KM-") for i in gap_ids)):
+            by_id = {item.id: item for item in DBKL_MASTER_CHECKLIST}
+            categories = []
+            for name, numbers in self._KM_SECTIONS:
+                items = []
+                for n in numbers:
+                    item = by_id.get(f"KM-{n:02d}")
+                    if item is None:
+                        continue
                     items.append({
-                        "label": gap.get("description_en", "Unknown"),
-                        "status": "fail" if item_id in gap_ids else "pass"
+                        "id": item.id,
+                        "label": item.description_en if item.mandatory else f"{item.description_en} (if applicable)",
+                        "status": "fail" if item.id in gap_ids else "pass",
+                        "mandatory": item.mandatory,
                     })
-                else:
-                    # Item passed
-                    items.append({
-                        "label": f"Item {item_id}",
-                        "status": "pass"
-                    })
+                categories.append({"name": name, "items": items})
+            return categories
 
-            if items:
-                categories.append({
-                    "name": cat_name,
-                    "items": items
-                })
-
-        return categories
+        # Other stages: list what is still missing
+        return [{
+            "name": "Missing documents",
+            "items": [{"id": g.get("id", ""), "label": g.get("description_en", "Unknown"), "status": "fail",
+                       "mandatory": g.get("mandatory", True)} for g in self.gaps],
+        }] if self.gaps else []
 
 
 # ─────────────────────────────────────────────────────────────
@@ -440,9 +439,9 @@ class ComplianceEngine:
                 f"RM {project_value:,.0f}"
             )
 
-        # Check category exists
-        cat_upper = category.upper().strip()
-        if cat_upper not in CIDB_CATEGORIES:
+        # Check category exists (only when the documents state one)
+        cat_upper = (category or "").upper().strip()
+        if cat_upper and cat_upper not in CIDB_CATEGORIES:
             issues.append(f"Unknown CIDB category: {category}")
 
         is_valid = len(issues) == 0

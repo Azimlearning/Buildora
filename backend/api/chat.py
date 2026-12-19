@@ -2,7 +2,8 @@ from functools import lru_cache
 import json
 
 from fastapi import APIRouter, HTTPException
-from openai import AsyncOpenAI
+from openai import (AsyncOpenAI, APIConnectionError, APITimeoutError,
+                    AuthenticationError, RateLimitError)
 from pydantic import BaseModel
 
 from backend.core.config import get_settings
@@ -18,7 +19,7 @@ def _knowledge_base_text() -> str:
         with open("knowledge_base.json", "r", encoding="utf-8") as f:
             return json.dumps(json.load(f), indent=2)
     except (OSError, ValueError):
-        return "CIBD knowledge base unavailable."
+        return "CIDB knowledge base unavailable."
 
 
 @lru_cache(maxsize=1)
@@ -88,6 +89,15 @@ Be concise, professional, and helpful. If asked about a source not selected, rem
         )
         reply = response.choices[0].message.content
         return {"reply": reply}
+    except AuthenticationError:
+        # Never echo the provider's message: it contains part of the key
+        print("[Chat] OpenAI rejected the API key (401)")
+        return {"reply": "The AI assistant can't connect: the OPENAI_API_KEY in .env was rejected "
+                         "(invalid or revoked). Add a valid key and restart the backend."}
+    except RateLimitError:
+        return {"reply": "The AI service is busy or the account is out of credit. Please try again shortly."}
+    except (APIConnectionError, APITimeoutError):
+        return {"reply": "Couldn't reach the AI service. Check the internet connection and try again."}
     except Exception as e:
-        print(f"OpenAI API Error: {e}")
-        return {"reply": f"I encountered an error connecting to the AI service: {str(e)}"}
+        print(f"[Chat] OpenAI error: {type(e).__name__}")
+        return {"reply": "Something went wrong talking to the AI service. Please try again."}

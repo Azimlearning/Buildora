@@ -159,7 +159,10 @@ class AgentC:
         contractor_grade = project_data.get("cidb_grade", "")
         contractor_cat = project_data.get("cidb_category", "")
         contractor_spec = project_data.get("cidb_specialization", "")
-        project_value = self._parse_value(project_data.get("project_value", 0))
+        # Extraction names it contract_value; project_value kept for older records
+        project_value = self._parse_value(
+            project_data.get("project_value") or project_data.get("contract_value") or 0
+        )
 
         if contractor_grade:
             is_valid, issues = self.engine.validate_contractor_license(
