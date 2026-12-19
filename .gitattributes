@@ -1,0 +1,5 @@
+# Recorded report files (PDF/XLSX) for the hosted demo: never convert line endings
+frontend/demo-data/**/*.bin binary
+*.pdf binary
+*.xlsx binary
+*.docx binary
