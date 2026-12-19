@@ -32,6 +32,24 @@ const showTab = (name) => () => {
   return new Promise((r) => setTimeout(r, 200));
 };
 
+/** Steps after a "press it" step must also work when the visitor pressed Next instead:
+ *  do the press for them if its result isn't on screen yet. */
+const ensureUploadOpen = () => {
+  if (!document.querySelector('[data-tour="demo-samples"]')) {
+    document.querySelector('[data-tour="new-project"]')?.click();
+  }
+  return new Promise((r) => setTimeout(r, 250));
+};
+const ensureTab = (name) => () => {
+  const tab = document.querySelector(`[data-tour="tab-${name}"]`);
+  if (tab && tab.getAttribute('aria-selected') !== 'true') tab.click();
+  return new Promise((r) => setTimeout(r, 250));
+};
+const ensureChatOpen = () => {
+  document.querySelector('[aria-label="Expand Chat Panel"]')?.click();
+  return new Promise((r) => setTimeout(r, 150));
+};
+
 async function mascotPictures() {
   // Draw the real mascot components into the intro's 160x120 picture frames
   const [{ renderToStaticMarkup }, { default: AgentMascot }, { LogoMark }] = await Promise.all([
@@ -114,16 +132,16 @@ function config(navigate, pictures) {
           { target: 'project-card', title: 'A project at a glance', text: "Each card shows the project's health and CIDB compliance. Open one for the details." },
           { target: 'projects-tools', title: 'Find a project', text: 'Search by name, contractor or location.' },
           { target: 'new-project', title: 'Start a project', text: 'Press New project to add documents.', action: 'click' },
-          { target: 'demo-samples', title: 'Replay a sample', text: 'In this demo, pick a sample to watch the five agents process its documents live.', after: closeUpload },
+          { target: 'demo-samples', before: ensureUploadOpen, title: 'Replay a sample', text: 'In this demo, pick a sample to watch the five agents process its documents live.', after: closeUpload },
         ],
       },
       {
         id: 'overview', title: 'Project overview', summary: 'Health and key facts', route: PROJECT,
         steps: [
           { target: 'tab-overview', before: showTab('overview'), title: 'Overview', text: 'Start here for the whole picture.', action: 'click', optional: true },
-          { target: 'kpi-tiles', title: 'At a glance', text: 'Health, compliance, open alerts and schedule. Each tile opens its tab.' },
-          { target: 'project-details', title: 'What the agents found', text: 'Agent A read these details straight from the uploaded documents.' },
-          { target: 'health-score', title: 'Health score', text: 'Schedule, cost and compliance, weighted 40 / 35 / 25.' },
+          { target: 'kpi-tiles', before: ensureTab('overview'), title: 'At a glance', text: 'Health, compliance, open alerts and schedule. Each tile opens its tab.' },
+          { target: 'project-details', before: ensureTab('overview'), title: 'What the agents found', text: 'Agent A read these details straight from the uploaded documents.' },
+          { target: 'health-score', before: ensureTab('overview'), title: 'Health score', text: 'Schedule, cost and compliance, weighted 40 / 35 / 25.' },
         ],
       },
       {
@@ -137,31 +155,31 @@ function config(navigate, pictures) {
         id: 'schedule', title: 'Schedule', summary: 'Milestones and delays', route: PROJECT,
         steps: [
           { target: 'tab-schedule', before: showTab('schedule'), title: 'Schedule tab', text: 'Milestones from the schedule document, planned against actual.', action: 'click' },
-          { target: 'schedule-table', title: 'Late milestones', text: 'Red badges show how many days late; Agent B raises an alert for each.' },
-          { target: 'add-milestone', title: 'Keep it current', text: 'Record finish dates or add milestones, and alerts and health update at once (saving is off in this demo).' },
+          { target: 'schedule-table', before: ensureTab('schedule'), title: 'Late milestones', text: 'Red badges show how many days late; Agent B raises an alert for each.' },
+          { target: 'add-milestone', before: ensureTab('schedule'), title: 'Keep it current', text: 'Record finish dates or add milestones, and alerts and health update at once (saving is off in this demo).' },
         ],
       },
       {
         id: 'alerts', title: 'Alerts', summary: 'What needs action', route: PROJECT,
         steps: [
           { target: 'tab-alerts', before: showTab('alerts'), title: 'Alerts tab', text: 'Everything Agent D flagged for this project.', action: 'click' },
-          { target: 'alerts-list', title: 'Alerts', text: 'Filter by severity; each alert says what happened and what to do next.' },
+          { target: 'alerts-list', before: ensureTab('alerts'), title: 'Alerts', text: 'Filter by severity; each alert says what happened and what to do next.' },
         ],
       },
       {
         id: 'compliance', title: 'Compliance', summary: 'CIDB / DBKL checklist', route: PROJECT,
         steps: [
           { target: 'tab-compliance', before: showTab('compliance'), title: 'Compliance tab', text: "Agent C's check against the DBKL planning-permission checklist.", action: 'click' },
-          { target: 'compliance-score', title: 'Score', text: 'The share of required documents already submitted.' },
-          { target: 'compliance-sections', title: 'Checklist', text: 'Every document, by section. Red ones are still missing.' },
+          { target: 'compliance-score', before: ensureTab('compliance'), title: 'Score', text: 'The share of required documents already submitted.' },
+          { target: 'compliance-sections', before: ensureTab('compliance'), title: 'Checklist', text: 'Every document, by section. Red ones are still missing.' },
         ],
       },
       {
         id: 'reports', title: 'Reports', summary: 'PDF and Excel', route: PROJECT,
         steps: [
           { target: 'tab-reports', before: showTab('reports'), title: 'Reports tab', text: "Agent E's reports for stakeholders.", action: 'click' },
-          { target: 'report-cards', title: 'PDF and Excel', text: 'Download the executive summary and the cost tracker.' },
-          { target: 'cidb-docs', title: 'CIDB documents', text: 'Checklists and registers for each construction stage.' },
+          { target: 'report-cards', before: ensureTab('reports'), title: 'PDF and Excel', text: 'Download the executive summary and the cost tracker.' },
+          { target: 'cidb-docs', before: ensureTab('reports'), title: 'CIDB documents', text: 'Checklists and registers for each construction stage.' },
         ],
       },
       {
@@ -171,7 +189,7 @@ function config(navigate, pictures) {
             target: 'chat-suggestions', title: 'Ask about the project', before: expand('Chat'),
             text: "Press a question: a free AI model answers from this project's own data.", action: 'click', afterClickMs: 400,
           },
-          { target: 'chat-input', title: 'Your own question', text: 'Ask anything about the project. The Hosted demo pill (bottom right) replays any chapter.', after: collapse('Chat') },
+          { target: 'chat-input', before: ensureChatOpen, title: 'Your own question', text: 'Ask anything about the project. The Hosted demo pill (bottom right) replays any chapter.', after: collapse('Chat') },
         ],
       },
     ],
