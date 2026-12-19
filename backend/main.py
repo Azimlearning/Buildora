@@ -2,8 +2,17 @@
 Buildora Backend - FastAPI Application Entry Point
 """
 import re as _re
+import sys as _sys
 
 from fastapi import FastAPI
+
+# Windows consoles default to cp1252; an emoji in a print() would otherwise raise
+# UnicodeEncodeError mid-pipeline. Replace unprintable characters instead.
+for _stream in (_sys.stdout, _sys.stderr):
+    try:
+        _stream.reconfigure(errors="replace")
+    except (AttributeError, ValueError):
+        pass
 from fastapi.middleware.cors import CORSMiddleware
 
 try:
@@ -174,6 +183,13 @@ async def agent_stream(jobId: str):
                     yield f"data: {json.dumps({'agent_id': log_agent, 'event': 'log', 'log': log_text})}\n\n"
                     sent_logs[log_agent] = log_idx + 1
 
+            # Mark agents done as soon as they finish (not only at the end)
+            for letter in list(job.get("agents_done", [])):
+                aid = AGENT_MAP.get(letter, "a")
+                if aid not in sent_done:
+                    sent_done.add(aid)
+                    yield f"data: {json.dumps({'agent_id': aid, 'event': 'done'})}\n\n"
+
             # Emit done / error
             if status == "complete":
                 for aid in list(sent_start):
@@ -189,6 +205,7 @@ async def agent_stream(jobId: str):
                     sent_done.add(agent_id)
                     error_msg = job.get("error", "Pipeline failed")
                     yield f"data: {json.dumps({'agent_id': agent_id, 'event': 'error', 'log': error_msg})}\n\n"
+                yield f"data: {json.dumps({'event': 'pipeline_error', 'message': job.get('error', 'Pipeline failed')})}\n\n"
                 break
 
             await asyncio.sleep(0.5)

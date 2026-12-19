@@ -16,8 +16,11 @@ import json
 import pathlib
 from backend.core.config import get_settings
 
-# Path for the persistent mock DB (survives uvicorn --reload)
-_MOCK_DB_PATH = pathlib.Path(__file__).parent.parent.parent / "mock_db.json"
+# Path for the persistent mock DB (survives uvicorn --reload).
+# BUILDORA_MOCK_DB overrides it (the test suite points it at a temp file).
+_MOCK_DB_PATH = pathlib.Path(
+    os.getenv("BUILDORA_MOCK_DB") or pathlib.Path(__file__).parent.parent.parent / "mock_db.json"
+)
 
 _EMPTY_MOCK = lambda: {"projects": {}, "documents": {}, "extracted_fields": {}, "alerts": {}, "reports": {}}
 

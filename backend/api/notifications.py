@@ -11,6 +11,8 @@ Provides:
 Author: Khaidhir (Agent D)
 """
 
+from backend.core.clock import utc_now
+from backend.core.config import get_settings
 from fastapi import APIRouter, HTTPException
 from typing import Optional
 from pydantic import BaseModel
@@ -48,7 +50,7 @@ def _build_project_alerts(project: dict) -> list[dict]:
     import uuid
 
     alerts: list[dict] = []
-    now = datetime.utcnow()
+    now = utc_now()
 
     project_name = project.get("name", project.get("project_name_extracted", ""))
 
@@ -183,8 +185,8 @@ def _build_project_alerts(project: dict) -> list[dict]:
             "created_at": now.isoformat(),
         })
 
-    # ── Fallback to generic demo alerts if no real data found ────
-    if not alerts:
+    # ── Sample alerts only when explicitly enabled (USE_DEMO_ALERTS) ────
+    if not alerts and get_settings().USE_DEMO_ALERTS:
         agent = AgentD(firestore_client=None, use_demo_alerts=True)
         project_id = project.get("id", "demo")
         alerts = agent._enrich_alerts(DEMO_ALERTS, project_id, project_name)
@@ -202,9 +204,11 @@ def _get_project_notifications(project_id: str, project: Optional[dict] = None) 
         enriched = _build_project_alerts(project)
         _notification_store[project_id] = enriched
     elif project_id not in _notification_store:
-        # No project data — fall back to demo alerts
-        agent = AgentD(firestore_client=None, use_demo_alerts=True)
-        enriched = agent._enrich_alerts(DEMO_ALERTS, project_id, "")
+        # No project data — sample alerts only if enabled, otherwise none
+        enriched = []
+        if get_settings().USE_DEMO_ALERTS:
+            agent = AgentD(firestore_client=None, use_demo_alerts=True)
+            enriched = agent._enrich_alerts(DEMO_ALERTS, project_id, "")
         _notification_store[project_id] = enriched
 
     return _notification_store[project_id]
@@ -275,7 +279,7 @@ async def trigger_notifications(project_id: str):
 
     return {
         "project_id": project_id,
-        "processed_at": __import__("datetime").datetime.utcnow().isoformat(),
+        "processed_at": utc_now().isoformat(),
         "total_alerts": len(enriched),
         "notifications": enriched,
     }

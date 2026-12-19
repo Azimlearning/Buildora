@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     DELAY_THRESHOLD_DAYS: int = 3
     COST_VARIANCE_THRESHOLD: float = 0.08
     CIDB_PASS_SCORE: int = 70
+    # True = show sample alerts when a project has none (handy for staged demos only)
+    USE_DEMO_ALERTS: bool = False
 
     class Config:
         env_file = ".env"

@@ -143,8 +143,10 @@ def parse_document(file_path: str) -> str:
     Parse any supported document and return its text content.
 
     Supported formats:
-    - PDF  (.pdf)  — pdfplumber → OCR fallback
-    - Word (.docx) — python-docx
+    - PDF  (.pdf)          — pdfplumber → OCR fallback
+    - Word (.docx)         — python-docx
+    - Text (.txt, .md)     — read directly (used by the "Paste text" upload)
+    - Images (.jpg, .png)  — OCR (needs the Tesseract binary)
 
     Args:
         file_path: Path to the document
@@ -157,12 +159,27 @@ def parse_document(file_path: str) -> str:
     """
     ext = os.path.splitext(file_path)[1].lower()
 
+    # ── Plain text ─────────────────────────────────────────────────
+    if ext in (".txt", ".md"):
+        with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+            text = f.read().strip()
+        if text:
+            return text
+        raise ValueError("Text file is empty")
+
     # ── Word document ──────────────────────────────────────────────
     if ext in (".docx", ".doc"):
         text = extract_text_docx(file_path)
         if text:
             return text
-        raise ValueError(f"Failed to extract text from Word document: {file_path}")
+        raise ValueError(f"Failed to extract text from Word document: {os.path.basename(file_path)}")
+
+    # ── Image → OCR only ───────────────────────────────────────────
+    if ext in (".jpg", ".jpeg", ".png"):
+        text = extract_text_ocr(file_path)  # PyMuPDF opens images as one-page documents
+        if text:
+            return text
+        raise ValueError("Could not read text from image (OCR needs Tesseract installed)")
 
     # ── PDF (default) ──────────────────────────────────────────────
     # Try digital extraction first
@@ -178,7 +195,7 @@ def parse_document(file_path: str) -> str:
         print(f"[OK] Extracted text using OCR ({len(text)} chars)")
         return text
 
-    raise ValueError("Failed to extract text from document using all available methods")
+    raise ValueError("No readable text found (scanned PDFs need Tesseract OCR installed)")
 
 
 def extract_tables(pdf_path: str) -> list[dict]:

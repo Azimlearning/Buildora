@@ -23,6 +23,7 @@ import httpx
 import logging
 from typing import Dict, Any, Optional, List
 from datetime import datetime
+from backend.core.clock import utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -200,7 +201,7 @@ class TelegramNotifier:
         if message:
             lines.append(f"\n{message}")
 
-        lines.append(f"\n🕐 {datetime.utcnow().strftime('%d %b %Y, %H:%M UTC')}")
+        lines.append(f"\n🕐 {utc_now().strftime('%d %b %Y, %H:%M UTC')}")
         return "\n".join(lines)
 
     def _format_batch(self, alerts: List[Dict[str, Any]], project_name: str) -> str:
@@ -224,5 +225,5 @@ class TelegramNotifier:
                 line += f"  — {days}d left"
             items.append(line)
 
-        footer = f"\n{'─' * 28}\n🕐 {datetime.utcnow().strftime('%d %b %Y, %H:%M UTC')}"
+        footer = f"\n{'─' * 28}\n🕐 {utc_now().strftime('%d %b %Y, %H:%M UTC')}"
         return header + "\n".join(items) + footer

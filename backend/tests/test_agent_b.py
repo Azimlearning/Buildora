@@ -113,3 +113,13 @@ async def test_agent_b_run_monitoring_persists_results():
     assert result["total_alerts"] == len(result["alerts"])
     assert firestore_client.create_alert.await_count == result["total_alerts"]
     firestore_client.update_project.assert_awaited_once()
+
+
+def test_no_cost_alert_when_no_spend_recorded():
+    """A new project with a budget but no spend yet is not a -100% variance."""
+    alerts = detect_cost_variance_alerts(
+        baseline_budget={"overall_project": 4_500_000},
+        actual_costs={},
+        cost_variance_threshold=0.08,
+    )
+    assert alerts == []

@@ -1,10 +1,11 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form, BackgroundTasks
 from typing import List, Optional, Dict, Any
+import asyncio
 import os
 import re
 import shutil
 import uuid
-from datetime import datetime
+from backend.core.clock import utc_now
 from pathlib import Path
 
 router = APIRouter()
@@ -16,8 +17,136 @@ _SAFE_PROJECT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 job_tracker: Dict[str, Dict[str, Any]] = {}
 
 
+# Graph node → agent letter used by the SSE stream / frontend
+_NODE_AGENT = {"agent_a": "A", "agent_b": "B", "agent_c": "C", "agent_d": "D", "agent_e": "E"}
+
+# What each agent is doing while it runs (shown when it starts)
+_NODE_START = {
+    "agent_a": "Parsing documents and extracting project fields...",
+    "agent_b": "Checking schedule delays and cost variance...",
+    "agent_d": "Preparing notifications...",
+    "agent_c": "Scoring documents against the CIDB / DBKL checklist...",
+    "agent_e": "Generating PDF report and XLSX cost tracker...",
+}
+
+
+def _node_report(node: str, state: Dict[str, Any], new_errors: List[str]) -> List[str]:
+    """Log lines describing what an agent actually produced."""
+    lines: List[str] = []
+
+    if node == "agent_a":
+        out = state.get("extracted_fields") or {}
+        ok = out.get("documents_processed", 0)
+        failed = out.get("documents_failed", 0)
+        entries = out.get("extracted_fields", []) if isinstance(out, dict) else []
+        methods = {e.get("fields", {}).get("_extraction_method") for e in entries if e.get("fields")}
+        for e in entries:
+            if e.get("error"):
+                lines.append(f"[!] {e.get('filename')}: {e['error']}")
+            elif e.get("fields"):
+                n = sum(1 for k, v in e["fields"].items() if not k.startswith("_") and v not in (None, "", [], 0))
+                lines.append(f"{e.get('filename')}: {n} field(s) extracted")
+        if methods == {"heuristic_fallback"}:
+            lines.append("Used rule-based extraction (GLM fallback mode)")
+        elif methods:
+            lines.append("Fields extracted with Z.AI GLM")
+        lines.append(f"[OK] {ok} document(s) processed" + (f", {failed} failed" if failed else ""))
+
+    elif node == "agent_b":
+        mon = state.get("monitoring_results") or {}
+        alerts = state.get("alerts") or []
+        if mon.get("status") == "failed":
+            lines.append("[!] Monitoring could not run")
+        elif alerts:
+            critical = mon.get("critical_alerts", 0)
+            lines.append(f"{len(alerts)} alert(s) raised" + (f", {critical} critical" if critical else ""))
+            for a in alerts[:3]:
+                lines.append(f"[!] {a.get('message') or a.get('title') or a.get('type', 'alert')}")
+        else:
+            lines.append("No schedule delays or cost overruns detected")
+        lines.append("[OK] Monitoring complete")
+
+    elif node == "agent_d":
+        res = state.get("notification_results") or {}
+        total = res.get("total_alerts", state.get("notifications_sent", 0))
+        if total:
+            lines.append(f"{res.get('saved_to_firestore', total)} notification(s) saved for the project")
+            if res.get("telegram_sent"):
+                lines.append("Telegram summary sent")
+            elif any("not configured" in e for e in res.get("errors", [])):
+                lines.append("Telegram not configured — skipped")
+            else:
+                lines.append("[!] Telegram message failed")
+        else:
+            lines.append("No alerts to send")
+        lines.append("[OK] Notifications done")
+
+    elif node == "agent_c":
+        comp = state.get("compliance_score") or {}
+        score = comp.get("score")
+        if comp.get("status") == "error":
+            lines.append("[!] Compliance check failed")
+        else:
+            if isinstance(score, (int, float)):
+                lines.append(f"Compliance score: {round(score)}/100 ({comp.get('status', 'unknown')})")
+            gaps = comp.get("gaps") or []
+            if gaps:
+                lines.append(f"{len(gaps)} missing document(s)")
+                for g in gaps[:3]:
+                    lines.append(f"[!] {g.get('description_en', str(g))}")
+        lines.append("[OK] Compliance check complete")
+
+    elif node == "agent_e":
+        reports = state.get("reports") or {}
+        for key, label in (("pdf", "PDF project report"), ("xlsx", "XLSX cost tracker")):
+            lines.append(f"[OK] {label} generated" if reports.get(key) else f"[!] {label} not generated")
+
+    for err in new_errors[:3]:
+        if node == "agent_d" and err.startswith("Telegram"):
+            continue  # already summarised above
+        if not any(err in line for line in lines):
+            lines.append(f"[!] {err}")
+    return lines
+
+
+async def _run_pipeline_with_progress(project_id: str, documents: List[dict], job_id: str, emit) -> Dict[str, Any]:
+    """Run the LangGraph pipeline, reporting each agent's real result as it finishes."""
+    from backend.agents.orchestrator import PIPELINE_ORDER, create_buildora_graph, initial_state
+
+    state: Dict[str, Any] = dict(initial_state(project_id, documents))
+    graph = create_buildora_graph()
+
+    def begin(node: str):
+        letter = _NODE_AGENT[node]
+        step = PIPELINE_ORDER.index(node)
+        job_tracker[job_id].update({
+            "current_agent": letter,
+            "progress": 5 + int(90 * step / len(PIPELINE_ORDER)),
+            "message": f"Agent {letter}: {_NODE_START[node]}",
+        })
+        emit(letter, _NODE_START[node])
+
+    begin(PIPELINE_ORDER[0])
+    errors_seen = 0
+    async for update in graph.astream(state, stream_mode="updates"):
+        for node, node_state in update.items():
+            if node not in _NODE_AGENT:
+                continue
+            if node_state:
+                state.update(node_state)
+            errors = state.get("errors") or []
+            for line in _node_report(node, state, errors[errors_seen:]):
+                emit(_NODE_AGENT[node], line)
+            errors_seen = len(errors)
+            job_tracker[job_id].setdefault("agents_done", []).append(_NODE_AGENT[node])
+            idx = PIPELINE_ORDER.index(node)
+            if idx + 1 < len(PIPELINE_ORDER):
+                begin(PIPELINE_ORDER[idx + 1])
+    return state
+
+
 def run_orchestrator_background(project_id: str, file_paths: List[str], job_id: str):
-    """Background task to run agent pipeline with per-agent log tracking"""
+    """Background task: run the agent pipeline and stream each agent's real progress."""
 
     def emit(agent: str, log: str):
         """Append a log entry for an agent"""
@@ -32,90 +161,29 @@ def run_orchestrator_background(project_id: str, file_paths: List[str], job_id: 
             "current_file": Path(file_paths[0]).name if file_paths else None,
             "progress": 5,
             "message": "Starting pipeline",
-            "agent_logs": []
+            "agent_logs": [],
+            "agents_done": [],
         }
 
-        from backend.agents.orchestrator import run_pipeline
         from backend.core.firebase_client import get_firestore_client
 
-        # ── Agent A: Document Reader ──────────────────────────────────────
-        job_tracker[job_id].update({"current_agent": "A", "progress": 10,
-                                    "current_file": Path(file_paths[0]).name if file_paths else None})
-        emit("A", "Initialising document parser...")
-        for fp in file_paths:
-            emit("A", f"Reading {Path(fp).name}")
-        emit("A", "Extracting text layers and fields...")
-        emit("A", "Running Z.AI GLM field extraction...")
-
         documents = [{"file_path": fp, "filename": Path(fp).name,
-                      "uploaded_at": datetime.utcnow().isoformat()} for fp in file_paths]
+                      "uploaded_at": utc_now().isoformat()} for fp in file_paths]
 
-        # Run the real pipeline
-        job_tracker[job_id].update({"progress": 20, "message": "Agent A: Extracting fields"})
-        import asyncio as _asyncio
-        result = _asyncio.run(run_pipeline(project_id, documents))
+        result = asyncio.run(_run_pipeline_with_progress(project_id, documents, job_id, emit))
 
-        emit("A", f"[OK] Extracted fields from {len(file_paths)} document(s)")
+        # Save results to the project BEFORE reporting completion, so the
+        # frontend's refresh on "pipeline_complete" sees the new data.
+        try:
+            db = get_firestore_client()
+            updates = {"status": "processed"}
+            for key in ("compliance_score", "monitoring_results", "reports"):
+                if result.get(key):
+                    updates[key] = result[key]
+            asyncio.run(db.update_project(project_id, updates))
+        except Exception as ex:
+            print(f"[Upload] Final status update failed (non-fatal): {ex}")
 
-        # ── Agent B: Schedule Monitor ─────────────────────────────────────────
-        job_tracker[job_id].update({"current_agent": "B", "progress": 40,
-                                    "message": "Agent B: Monitoring schedule"})
-        emit("B", "Analysing project schedule...")
-        emit("B", "Checking milestone variances...")
-        alerts = (result or {}).get("alerts", [])
-        if alerts:
-            for alert in alerts[:3]:
-                emit("B", f"[!] Alert: {alert.get('message', str(alert))}")
-        else:
-            emit("B", "No schedule delays detected")
-        emit("B", "[OK] Schedule monitoring complete")
-
-        # ── Agent C: CIDB Compliance ──────────────────────────────────────────
-        job_tracker[job_id].update({"current_agent": "C", "progress": 60,
-                                    "message": "Agent C: Compliance check"})
-        emit("C", "Loading CIDB BISQ 2024 checklist...")
-        emit("C", "Cross-referencing extracted fields...")
-        compliance_score = (result or {}).get("compliance_score", {})
-        if isinstance(compliance_score, dict):
-            score = compliance_score.get("score", "--")
-            status = compliance_score.get("status", "unknown")
-            gaps = compliance_score.get("gaps", [])
-            emit("C", f"CIDB compliance score: {round(score) if isinstance(score, (int, float)) else score}/100")
-            if gaps:
-                emit("C", f"Found {len(gaps)} compliance gap(s)")
-                for gap in gaps[:3]:
-                    emit("C", f"  [!] {gap.get('description_en', str(gap))}")
-            emit("C", f"[OK] Compliance check complete - status: {status}")
-        else:
-            emit("C", "[OK] Compliance check complete")
-
-        # ── Agent D: Alerts / Reminders ──────────────────────────────────────
-        job_tracker[job_id].update({"current_agent": "D", "progress": 80,
-                                    "message": "Agent D: Generating alerts"})
-        emit("D", "Reading compliance results from Agent C...")
-        if isinstance(compliance_score, dict) and compliance_score.get("score", 100) < 80:
-            emit("D", "Score below threshold - composing alert...")
-            emit("D", "Preparing Telegram notification for project manager...")
-        else:
-            emit("D", "Compliance score acceptable - no urgent alerts")
-        emit("D", "[OK] Notifications dispatched")
-
-        # ── Agent E: Report Generator ─────────────────────────────────────────
-        job_tracker[job_id].update({"current_agent": "E", "progress": 95,
-                                    "message": "Agent E: Generating reports"})
-        emit("E", "Compiling project summary...")
-        reports = (result or {}).get("reports", {})
-        if reports.get("pdf"):
-            emit("E", "[OK] PDF project report generated")
-        else:
-            emit("E", "Rendering PDF report...")
-        if reports.get("xlsx"):
-            emit("E", "[OK] XLSX cost tracker generated")
-        else:
-            emit("E", "Generating XLSX cost tracker...")
-        emit("E", "[OK] Reports ready for download")
-
-        # Done
         job_tracker[job_id].update({
             "status": "complete",
             "progress": 100,
@@ -123,47 +191,23 @@ def run_orchestrator_background(project_id: str, file_paths: List[str], job_id: 
             "result": result
         })
 
-        # Update project in Firestore (non-critical, ignore failures)
-        try:
-            db = get_firestore_client()
-            
-            updates = {"status": "processed"}
-            
-            if result:
-                if "extracted_fields" in result:
-                    # AgentA already saves these fields to the project.
-                    # We just log it here or keep it for reference.
-                    pass
-                
-                if "compliance_score" in result:
-                    updates["compliance_score"] = result["compliance_score"]
-                
-                if "monitoring_results" in result:
-                    updates["monitoring_results"] = result["monitoring_results"]
-                    
-                if "reports" in result:
-                    updates["reports"] = result["reports"]
-
-            _asyncio.run(db.update_project(project_id, updates))
-        except Exception as ex:
-            print(f"[Upload] Final status update failed (non-fatal): {ex}")
-
     except Exception as e:
-        job_tracker[job_id].update({
+        job = job_tracker.setdefault(job_id, {"agent_logs": []})
+        emit(job.get("current_agent", "A"), f"⚠ Error: {str(e)}")  # log before flagging failure
+        job.update({
             "status": "failed",
             "progress": 0,
             "message": f"Pipeline failed: {str(e)}",
             "error": str(e)
         })
-        emit("A", f"⚠ Error: {str(e)}")
 
         try:
             from backend.core.firebase_client import get_firestore_client
             db = get_firestore_client()
-            _asyncio.run(db.update_project(project_id, {
+            asyncio.run(db.update_project(project_id, {
                 "status": "error",
                 "error_message": str(e),
-                "updated_at": datetime.utcnow().isoformat()
+                "updated_at": utc_now().isoformat()
             }))
         except Exception:
             pass
@@ -205,8 +249,8 @@ async def upload_documents(
             "name": project_title,
             "description": "",
             "status": "processing",
-            "created_at": datetime.utcnow().isoformat(),
-            "updated_at": datetime.utcnow().isoformat()
+            "created_at": utc_now().isoformat(),
+            "updated_at": utc_now().isoformat()
         }
         project_id = await db.create_project(project_data)
 

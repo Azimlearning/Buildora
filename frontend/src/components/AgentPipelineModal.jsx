@@ -127,7 +127,8 @@ export default function AgentPipelineModal({ isOpen, onComplete, jobId }) {
           const msg = JSON.parse(e.data);
           const { agent_id, event, log } = msg;
           if (!agent_id) {
-            if (msg.event === 'pipeline_complete') {
+            // Close on any terminal event, not just success
+            if (['pipeline_complete', 'pipeline_error', 'timeout', 'error'].includes(msg.event)) {
               finishUp();
               es.close();
             }

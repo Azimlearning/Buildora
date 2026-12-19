@@ -102,6 +102,9 @@ def detect_cost_variance_alerts(
     alerts: List[Dict[str, Any]] = []
 
     for category, baseline_raw in baseline_budget.items():
+        # No spend recorded yet for this category: nothing to compare (not a -100% "variance")
+        if category not in actual_costs:
+            continue
         baseline_cost = _coerce_float(baseline_raw)
         actual_cost = _coerce_float(actual_costs.get(category, 0.0))
 

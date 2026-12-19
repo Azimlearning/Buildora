@@ -12,6 +12,7 @@ Reports include:
 
 from typing import Dict, Any, List
 from datetime import datetime
+from backend.core.clock import utc_now
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
@@ -79,7 +80,7 @@ class ExcelGenerator:
             ['Project ID', project.get('id', 'N/A')],
             ['Project Name', project.get('name', 'N/A')],
             ['Status', project.get('status', 'N/A')],
-            ['Generated', datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')],
+            ['Generated', utc_now().strftime('%Y-%m-%d %H:%M UTC')],
         ]
 
         row = 4

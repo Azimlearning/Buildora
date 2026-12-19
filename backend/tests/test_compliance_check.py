@@ -54,16 +54,33 @@ def test_missing_documents_warning():
     # The engine reports "fail" below 60 (60 to the pass threshold is "warning")
     assert result.score < 60.0
     gap_ids = {g["id"] for g in result.gaps}
-    assert "KM-15" in gap_ids  # TIA
-    assert "KM-18" in gap_ids  # EIA
+    assert {"KM-15", "KM-16", "KM-18"} <= gap_ids  # TIA, Geotechnical, EIA
+    # Exactly the 5 submitted documents are satisfied, nothing more
+    assert result.satisfied_items == 5
     assert len(result.gaps) == result.total_items - result.satisfied_items
 
 
-@pytest.mark.xfail(
-    reason="Known limitation: single-keyword fuzzy matching lets 'Hakmilik Tanah' "
-    "satisfy the Geotechnical / Siasatan Tanah item (KM-16)",
-    strict=True,
-)
+@pytest.mark.parametrize("doc, wrongly_satisfied", [
+    ("land title", "KM-04"),                    # land title is not a land search
+    ("Carian Persendirian Hakmilik Tanah", "KM-02"),  # land search is not the land title
+    ("residential building", "KM-09"),          # any 'building' is not the low-carbon checklist
+    ("assessment", "KM-15"),                    # generic word, not a TIA
+    ("assessment", "KM-18"),                    # ... nor an EIA
+    ("approval", "KM-22"),                      # ... nor PTG approval
+    ("Hakmilik Tanah (Geran)", "KM-16"),        # 'tanah' is not a soil investigation
+])
+def test_generic_words_do_not_satisfy_items(doc, wrongly_satisfied):
+    result = ComplianceEngine().score_documents([doc], stage="P2-KM")
+    assert wrongly_satisfied in {g["id"] for g in result.gaps}
+
+
+def test_filename_style_names_still_match():
+    names = ["Laporan_TIA_Final.pdf", "geotechnical-report.pdf", "SURAT_IRINGAN.docx", "e-Tanah search.pdf"]
+    result = ComplianceEngine().score_documents(names, stage="P2-KM")
+    satisfied = {f"KM-{i:02d}" for i in range(1, 23)} - {g["id"] for g in result.gaps}
+    assert {"KM-01", "KM-04", "KM-15", "KM-16"} <= satisfied
+
+
 def test_geotechnical_not_satisfied_by_land_title():
     engine = ComplianceEngine()
     result = engine.score_documents(["Hakmilik Tanah (Geran)"], stage="P2-KM")

@@ -25,6 +25,7 @@ Author: Khaidhir (Agent D)
 from typing import Dict, List, Any, Optional
 import logging
 from datetime import datetime, timedelta
+from backend.core.clock import utc_now
 import uuid
 
 from backend.agents.agent_d.telegram_notifier import TelegramNotifier
@@ -136,7 +137,7 @@ class AgentD:
 
         result = {
             "project_id": project_id,
-            "processed_at": datetime.utcnow().isoformat(),
+            "processed_at": utc_now().isoformat(),
             "total_alerts": len(enriched),
             "saved_to_firestore": 0,
             "telegram_sent": False,
@@ -197,7 +198,7 @@ class AgentD:
         Add standard metadata fields to each alert dict.
         """
         enriched = []
-        now = datetime.utcnow()
+        now = utc_now()
 
         for alert in alerts:
             enriched_alert = {

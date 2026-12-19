@@ -14,6 +14,7 @@ Reports include:
 from typing import Dict, Any
 import os
 from datetime import datetime
+from backend.core.clock import utc_now
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
@@ -121,7 +122,7 @@ class ReportGenerator:
         story.append(Paragraph("BUILDORA EXECUTIVE SUMMARY", self.styles['ExecutiveTitle']))
         story.append(Paragraph(
             f"<b>Project:</b> {project_name.upper()} | "
-            f"<b>Generated:</b> {datetime.utcnow().strftime('%B %d, %Y - %H:%M UTC')}",
+            f"<b>Generated:</b> {utc_now().strftime('%B %d, %Y - %H:%M UTC')}",
             self.styles['ExecutiveSubtitle']
         ))
 

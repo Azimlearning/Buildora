@@ -25,6 +25,10 @@ from backend.agents.agent_e.agent import AgentE
 from backend.core.glm_client import get_glm_client
 from backend.core.firebase_client import get_firestore_client
 from backend.core.storage import get_storage_client
+from backend.core.config import get_settings
+
+# Execution order of the graph nodes (also used for live progress reporting)
+PIPELINE_ORDER = ["agent_a", "agent_b", "agent_d", "agent_c", "agent_e"]
 
 
 def _run_async(coro):
@@ -134,7 +138,7 @@ def agent_d_node(state: BuildoraState) -> BuildoraState:
         # Initialize Agent D
         agent_d = AgentD(
             firestore_client=firestore_client,
-            use_demo_alerts=True
+            use_demo_alerts=get_settings().USE_DEMO_ALERTS
         )
 
         # Process alerts
@@ -145,6 +149,12 @@ def agent_d_node(state: BuildoraState) -> BuildoraState:
         ))
 
         state["notifications_sent"] = result.get("total_alerts", 0)
+        state["notification_results"] = {
+            "total_alerts": result.get("total_alerts", 0),
+            "saved_to_firestore": result.get("saved_to_firestore", 0),
+            "telegram_sent": result.get("telegram_sent", False),
+            "errors": list(result.get("errors", [])),
+        }
 
         # Merge any new errors
         errors = result.get("errors", [])
@@ -153,7 +163,7 @@ def agent_d_node(state: BuildoraState) -> BuildoraState:
 
         print(
             f"[Agent D] Dispatched {result['total_alerts']} notifications "
-            f"(Telegram={'✓' if result['telegram_sent'] else '✗'})"
+            f"(Telegram={'sent' if result['telegram_sent'] else 'not sent'})"
         )
 
     except Exception as e:
@@ -295,8 +305,12 @@ async def run_pipeline(project_id: str, documents: list[dict]) -> dict:
         Final state with all agent outputs
     """
     graph = create_buildora_graph()
+    return await graph.ainvoke(initial_state(project_id, documents))
 
-    initial_state: BuildoraState = {
+
+def initial_state(project_id: str, documents: list[dict]) -> BuildoraState:
+    """Empty pipeline state for a run."""
+    return {
         "project_id": project_id,
         "documents": documents,
         "extracted_fields": {},
@@ -305,13 +319,9 @@ async def run_pipeline(project_id: str, documents: list[dict]) -> dict:
         "compliance_score": {},
         "reports": {},
         "notifications_sent": 0,
+        "notification_results": {},
         "errors": []
     }
-
-    # Run the graph
-    final_state = await graph.ainvoke(initial_state)
-
-    return final_state
 
 
 if __name__ == "__main__":

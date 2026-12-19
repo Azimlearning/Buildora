@@ -27,6 +27,7 @@ Author: Chip/Azim
 from typing import Dict, List, Any, Optional
 import logging
 from datetime import datetime
+from backend.core.clock import utc_now
 
 from backend.agents.contracts import (
     AgentEInput,
@@ -88,7 +89,7 @@ class AgentE:
         report_types = report_types or ["pdf", "xlsx"]
         results = {
             "project_id": project_id,
-            "generated_at": datetime.utcnow().isoformat(),
+            "generated_at": utc_now().isoformat(),
             "reports": {},
             "errors": []
         }

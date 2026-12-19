@@ -15,6 +15,7 @@ Author: Aliasya (Agent C logic)
 Data:   Harry   (CIDB knowledge base)
 """
 
+import re
 from typing import Dict, List, Any, Optional
 from dataclasses import dataclass, field
 from enum import Enum
@@ -503,75 +504,74 @@ class ComplianceEngine:
         # Default: master KM checklist
         return DBKL_MASTER_CHECKLIST
 
-    # Keyword groups for filename-based matching
-    # Maps checklist item IDs to filename keywords that strongly imply that document.
-    _FILENAME_SIGNALS: Dict[str, List[str]] = {
-        "KM-01": ["cover", "letter", "surat", "iringan"],
-        "KM-02": ["title", "hakmilik", "tanah", "land"],
-        "KM-04": ["carian", "search", "etanah"],
-        "KM-05": ["cukai", "assessment", "tax", "receipt"],
-        "KM-09": ["carbon", "green", "rendah", "karbon"],
-        "KM-10": ["photo", "gambar", "tapak", "photograph"],
-        "KM-11": ["perspective", "perspektif", "lukisan"],
-        "KM-12": ["survey", "ukur", "contour", "kontur", "topograph"],
-        "KM-15": ["traffic", "tia", "transport"],
-        "KM-16": ["geotech", "geotechnic", "soil", "tanah", "investigation", "siasatan"],
-        "KM-17": ["feasibility", "kajian", "pasaran", "study"],
-        "KM-18": ["eia", "environment", "impact", "alam"],
+    # Distinctive phrases (EN + MS) that identify each master-checklist document.
+    # Matched as whole words against filenames and extracted labels. Generic words
+    # ("surat", "laporan", "borang", "land", "assessment", "approval"...) are deliberately
+    # absent: they appear in many items and caused one document to satisfy several.
+    # Optional "exclude" phrases stop look-alike documents (e.g. a land *search*
+    # also says "hakmilik", but it is not the land title).
+    _ITEM_SIGNALS: Dict[str, Dict[str, List[str]]] = {
+        "KM-01": {"any": ["cover letter", "covering letter", "surat iringan"]},
+        "KM-02": {"any": ["land title", "title deed", "hakmilik", "geran"],
+                  "exclude": ["carian", "search"]},
+        "KM-03": {"any": ["sale and purchase", "sales and purchase", "spa", "jual beli"]},
+        "KM-04": {"any": ["land search", "private search", "carian persendirian", "carian rasmi",
+                          "e tanah", "etanah"]},
+        "KM-05": {"any": ["assessment tax", "tax receipt", "cukai taksiran", "resit cukai", "cukai pintu"]},
+        "KM-06": {"any": ["processing fee", "fee memproses", "akuan pembayaran", "bayaran proses"]},
+        "KM-07": {"any": ["official works", "works declaration", "kerja rasmi", "akuan kerja"]},
+        "KM-08": {"any": ["development charge", "caj pembangunan"]},
+        "KM-09": {"any": ["low carbon", "rendah karbon", "carbon checklist"]},
+        "KM-10": {"any": ["site photo", "site photos", "site photograph", "site photographs",
+                          "gambar tapak", "photographs"]},
+        "KM-11": {"any": ["perspective", "perspektif"]},
+        "KM-12": {"any": ["survey plan", "contour", "kontur", "pelan ukur", "topographic", "topography"]},
+        "KM-13": {"any": ["earthwork", "earthworks", "cross section", "keratan"]},
+        "KM-14": {"any": ["tree plan", "existing tree", "existing trees", "pokok sedia ada", "pelan pokok"]},
+        "KM-15": {"any": ["tia", "traffic impact", "traffic", "trafik"]},
+        "KM-16": {"any": ["geotechnical", "geoteknikal", "geotech", "soil investigation",
+                          "site investigation", "siasatan tanah", "borehole"]},
+        "KM-17": {"any": ["feasibility", "market study", "kajian pasaran", "kebolehlaksanaan"]},
+        "KM-18": {"any": ["eia", "environmental impact", "jas", "alam sekitar"]},
+        "KM-19": {"any": ["sia", "social impact", "impak sosial"]},
+        "KM-20": {"any": ["tnb"]},
+        "KM-21": {"any": ["jkr"]},
+        "KM-22": {"any": ["ptg", "pejabat tanah"]},
     }
 
-    # Common document-type keywords → which checklist IDs they satisfy
-    _KEYWORD_MAP: Dict[str, List[str]] = {
-        "permit": ["KM-01", "KM-06", "KM-07"],
-        "permits": ["KM-01", "KM-06", "KM-07"],
-        "profile": ["KM-02", "KM-04"],
-        "profiles": ["KM-02", "KM-04"],
-        "financial": ["KM-05", "KM-08", "KM-17"],
-        "finance": ["KM-05", "KM-08"],
-        "incident": ["KM-15", "KM-17"],
-        "incidents": ["KM-15", "KM-17"],
-        "contract": ["KM-01", "KM-03"],
-        "boq": ["KM-08", "KM-09"],
-        "plan": ["KM-11", "KM-12"],
-        "report": ["KM-15", "KM-16", "KM-17"],
-        "certificate": ["KM-02", "KM-04"],
-        "checklist": ["KM-09"],
-        "drawing": ["KM-11", "KM-13"],
-        "site": ["KM-10", "KM-12"],
+    # Words too common in checklist descriptions to identify a document on their own
+    _GENERIC_WORDS = {
+        "surat", "laporan", "borang", "pelan", "tanah", "kerja", "salinan", "set", "sets", "copy",
+        "copies", "plan", "plans", "report", "letter", "form", "forms", "requires", "required",
+        "approval", "completed", "the", "and", "dan", "for", "with", "of", "kerja-kerja",
     }
 
-    def _infer_satisfied_ids_from_filenames(self, filenames: List[str]) -> set:
-        """Return a set of checklist IDs implied by uploaded filenames."""
-        satisfied_ids: set = set()
-        for fname in filenames:
-            # Use the stem (without extension), split on _ and -
-            stem = fname.lower().replace(".pdf", "").replace(".docx", "")
-            parts = [p for part in stem.split("_") for p in part.split("-") if len(p) > 2]
-            for part in parts:
-                if part in self._KEYWORD_MAP:
-                    satisfied_ids.update(self._KEYWORD_MAP[part])
-                # Also partial match
-                for kw, ids in self._KEYWORD_MAP.items():
-                    if kw in part or part in kw:
-                        satisfied_ids.update(ids)
-        return satisfied_ids
+    @staticmethod
+    def _normalise(text: str) -> str:
+        """Lowercase, turn punctuation/underscores into spaces, pad for whole-word search."""
+        return " " + re.sub(r"[^a-z0-9&]+", " ", text.lower()).strip() + " "
 
     def _fuzzy_match(self, item, docs_lower: List[str]) -> bool:
-        """Keyword match — checks if key words appear in any doc string."""
-        if isinstance(item, ChecklistItem):
-            keywords_en = item.description_en.lower().split()
-            keywords_ms = item.description_ms.lower().split()
-            # Need at least 1 keyword hit in any single doc (was 2, relaxed for filenames)
-            for doc in docs_lower:
-                en_hits = sum(1 for kw in keywords_en if len(kw) > 3 and kw in doc)
-                ms_hits = sum(1 for kw in keywords_ms if len(kw) > 3 and kw in doc)
-                if en_hits >= 1 or ms_hits >= 1:
+        """True if any submitted document string identifies this checklist item."""
+        docs = [self._normalise(d) for d in docs_lower]
+
+        def has(doc: str, phrase: str) -> bool:
+            return f" {self._normalise(phrase).strip()} " in doc
+
+        signals = self._ITEM_SIGNALS.get(item.id) if isinstance(item, ChecklistItem) else None
+        if signals:
+            for doc in docs:
+                if any(has(doc, p) for p in signals.get("exclude", [])):
+                    continue
+                if any(has(doc, p) for p in signals["any"]):
                     return True
-        else:
-            # Plain string checklist item
-            keywords = [kw for kw in item.lower().split() if len(kw) > 3]
-            for doc in docs_lower:
-                hits = sum(1 for kw in keywords if kw in doc)
-                if hits >= 1:
-                    return True
-        return False
+            return False
+
+        # Other checklists (plain strings / items without curated phrases):
+        # need 2 distinctive words in the same document (or the only one there is).
+        text = item.description_en + " " + item.description_ms if isinstance(item, ChecklistItem) else item
+        words = {w for w in self._normalise(text).split() if len(w) > 2 and w not in self._GENERIC_WORDS}
+        if not words:
+            return False
+        needed = min(2, len(words))
+        return any(sum(1 for w in words if f" {w} " in doc) >= needed for doc in docs)

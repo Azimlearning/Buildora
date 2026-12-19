@@ -260,17 +260,54 @@ class AgentA:
             find(r"^(.{10,60})\n", "Unnamed Project")
         )
 
-        # Contractor / company — wrap SDN BHD match in a capture group
+        # Company names, and the party a contract names as "the Client"/"the Contractor"
+        company_re = r"[A-Z][A-Za-z&.\-]*(?:[ \t]+[A-Z][A-Za-z&.\-]*)*[ \t]+(?:Sdn\.?\s*Bhd\.?|SDN\.?\s*BHD\.?|Bhd\.?|Berhad)"
+
+        def party(role: str) -> str:
+            m = re.search(r"referred\s+to\s+as\W{0,3}the\s+" + role, t, re.IGNORECASE)
+            if not m:
+                return ""
+            names = re.findall(company_re, t[:m.start()])
+            return names[-1].strip() if names else ""
+
         contractor = (
             find(r"(?:contractor|kontraktor|syarikat)\s*[:\-]\s*(.+?)(?:\n|,|$)") or
-            find(r"(?:company|firma)\s*[:\-]\s*(.+?)(?:\n|,|$)") or
-            find(r"([A-Z][A-Za-z\s]+(?:SDN\.?\s*BHD\.?|Sdn\.?\s*Bhd\.?))", "Unknown Contractor")
+            party("Contractor") or
+            find(r"(?:company|firma)\s*(?:name|nama)?\s*[:\-]\s*(.+?)(?:\n|$)") or
+            next((c.strip() for c in re.findall(company_re, t)), "Unknown Contractor")  # case-sensitive
         )
 
-        # Dates
-        dates = find_all(r"\b(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\b")
-        start_date = dates[0] if dates else ""
-        end_date = dates[-1] if len(dates) > 1 else ""
+        # Dates — labelled dates first (ISO or d/m/y), then any dates in order
+        date_re = r"(\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})"
+        dates = find_all(r"\b" + date_re + r"\b")
+        start_date = (
+            find(r"(?:commencement|start|starting)\s+date\s*[:\-]\s*" + date_re) or
+            find(r"tarikh\s+mula\s*[:\-]\s*" + date_re) or
+            (dates[0] if dates else "")
+        )
+        end_date = (
+            find(r"(?:completion|end|finish)\s+date\s*[:\-]\s*" + date_re) or
+            find(r"tarikh\s+siap\s*[:\-]\s*" + date_re) or
+            (dates[-1] if len(dates) > 1 else "")
+        )
+
+        # Milestone table rows: "M-02 | Structural Frame | 2027-03-15 | Delayed (Actual: 2027-03-20)"
+        milestones = []
+        for m in re.finditer(
+            r"^\s*(M-?\d+)\s*\|\s*([^|\n]+?)\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*([^\n]*)$", t, re.MULTILINE
+        ):
+            status_text = m.group(4).strip()
+            st = status_text.lower()
+            actual = re.search(r"actual\s*[:\-]?\s*(\d{4}-\d{2}-\d{2})", status_text, re.IGNORECASE)
+            milestones.append({
+                "milestone_id": m.group(1),
+                "name": m.group(2).strip(),
+                "planned_end_date": m.group(3),
+                "actual_end_date": actual.group(1) if actual else None,
+                "status": "delayed" if "delay" in st else
+                          "completed" if ("complete" in st or "done" in st) else "in_progress",
+                "status_note": status_text,
+            })
 
         # Money / budget
         budget_raw = find(r"(?:budget|nilai|contract\s*value|nilai\s*kontrak)\s*[:\-]?\s*(?:RM\s*)?([\d,]+(?:\.\d+)?)")
@@ -280,12 +317,15 @@ class AgentA:
             contract_value = 0.0
 
         # CIDB grade
-        cidb_grade = find(r"\b(G[1-7])\b", "G5")
+        cidb_grade = find(r"\b(G[1-7])\b", "")  # no invented default
 
-        # Location
+        # Location — the project site, not a company's office address
         location = (
-            find(r"(?:location|lokasi|alamat|address)\s*[:\-]\s*(.+?)(?:\n|,|$)") or
-            find(r"(Kuala Lumpur|Selangor|Johor|Penang|Sabah|Sarawak)", "Malaysia")
+            find(r"(?:project|site)\s+location\s*[:\-]\s*(.+?)$") or
+            find(r"lokasi\s*(?:projek|tapak)?\s*[:\-]\s*(.+?)$") or
+            find(r"project\s+is\s+located\s+at\s+(.+?)\.(?:\s|$)") or
+            find(r"(?:location|alamat|address)\s*[:\-]\s*(.+?)(?:\n|,|$)") or
+            find(r"(Kuala Lumpur|Selangor|Johor|Penang|Sabah|Sarawak)", "")
         )
 
         # Scope / type
@@ -308,12 +348,19 @@ class AgentA:
         return {
             "project_name": project_name,
             "contractor": contractor,
-            "client": find(r"(?:client|pelanggan|owner|pemilik)\s*[:\-]\s*(.+?)(?:\n|,|$)", ""),
+            "client": (
+                find(r"(?:client|pelanggan|owner|pemilik)\s*[:\-]\s*(.+?)(?:\n|,|$)", "") or party("Client")
+            ),
             "start_date": start_date,
             "end_date": end_date,
             "contract_value": contract_value,
             "cidb_grade": cidb_grade,
-            "cidb_registration": find(r"(?:CIDB|cidb)\s*(?:no\.?|registration|nombor)?\s*[:\-]?\s*(\w{6,20})", ""),
+            # e.g. "CIDB Registration No.: G7/PPK/012345-2026" (must contain a digit, so not "PERMIT")
+            "cidb_registration": find(
+                r"CIDB\s+(?:registration|reg\.?|pendaftaran)\s*(?:no\.?|number|nombor)?\s*[:\-]\s*"
+                r"([A-Z0-9]*\d[A-Z0-9/\-]{3,40})", ""
+            ),
+            "milestones": milestones,
             "location": location,
             "scope": scope,
             "project_type": project_type,
