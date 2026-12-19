@@ -10,7 +10,7 @@
 //                  else a write the demo cannot make, refused with a reason. Streams are replayed with their recorded pacing,
 //                  compressed so a long answer still finishes in a few seconds.
 
-import { promises as fs } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 
@@ -33,7 +33,17 @@ type Chunk = { t: number; data: string };
 export const DEMO_ENABLED = ["NEXT_PUBLIC_DEMO", "VITE_DEMO", "PUBLIC_DEMO", "DEMO"].some((k) => process.env[k] === "1");
 /** Where the replayed API is mounted; URLs in recordings are rewritten to <origin><MOUNT>. */
 export const MOUNT = process.env.DEMO_MOUNT ?? "/demo-api";
-const DATA = process.env.DEMO_DATA_DIR ?? path.join(process.cwd(), "demo-data");
+/** Where the recordings are: the function's working directory is the app folder for a CLI deploy, but the repo
+ *  root for a Git deploy with rootDirectory=frontend (files then sit under frontend/). */
+function findDataDir(): string {
+  const candidates = [
+    process.env.DEMO_DATA_DIR,
+    path.join(process.cwd(), "demo-data"),
+    path.join(process.cwd(), "frontend", "demo-data"),
+  ].filter((p): p is string => !!p);
+  return candidates.find((p) => existsSync(path.join(p, "routes.json"))) ?? candidates[candidates.length - 1];
+}
+const DATA = findDataDir();
 
 const VOLATILE = new Set([
   "id", "ids", "timestamp", "createdAt", "created_at", "updatedAt", "requestId", "request_id", "sessionId", "session_id",

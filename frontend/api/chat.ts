@@ -10,13 +10,23 @@
 // Limits are counted in this instance's memory: a visitor spread across instances gets somewhat more. That is enough
 // for free models (nothing to spend); add Upstash Redis if a paid model is ever used.
 
-import { promises as fs } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
 
 import { SAFE_HEADERS, clientKey, readJsonBody } from "../demo-server/demo-guard.js";
 
 const DEMO = ["VITE_DEMO", "DEMO"].some((k) => process.env[k] === "1");
-const DATA = path.join(process.cwd(), "demo-data");
+/** Where the recordings are: the function's working directory is the app folder for a CLI deploy, but the repo
+ *  root for a Git deploy with rootDirectory=frontend (files then sit under frontend/). */
+function findDataDir(): string {
+  const candidates = [
+    process.env.DEMO_DATA_DIR,
+    path.join(process.cwd(), "demo-data"),
+    path.join(process.cwd(), "frontend", "demo-data"),
+  ].filter((p): p is string => !!p);
+  return candidates.find((p) => existsSync(path.join(p, "routes.json"))) ?? candidates[candidates.length - 1];
+}
+const DATA = findDataDir();
 const DEFAULT_MODELS =
   "nvidia/nemotron-3-ultra-550b-a55b:free,z-ai/glm-5.3:free,google/gemma-4-31b-it:free," +
   "nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3.5-lightning:free," +
