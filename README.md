@@ -2,6 +2,8 @@
 
 # Buildora.
 
+[![Live demo](https://img.shields.io/badge/Live%20demo-buildora.vercel.app-f97316)](https://buildora.vercel.app)
+
 > **AI-powered construction project management platform for Malaysian construction projects.**
 > Built for UM Hackathon 2026 — automated compliance, monitoring, and reporting across a 5-agent pipeline.
 
@@ -17,6 +19,15 @@ All hackathon submission documents are in the [`Submission_documents/`](./Submis
 | 📋 **PRD** *(Product Requirements Document)* | [`Buildora_PRD_latest.docx.pdf`](./Submission_documents/Buildora_PRD_latest.docx.pdf) |
 | 🏛️ **SAD** *(System Analysis Document)* | [`Buildora_System_Analysis_Document_latest.docx.pdf`](./Submission_documents/Buildora_System_Analysis_Document_latest.docx.pdf) |
 | 🧪 **QATD** *(QA & Testing Document)* | [`Buildora_QA_Testing_Document_latest.docx.pdf`](./Submission_documents/Buildora_QA_Testing_Document_latest.docx.pdf) |
+
+---
+
+## 🌐 Hosted demo
+
+**[buildora.vercel.app](https://buildora.vercel.app)**: the real interface with two sample projects. The agents' results
+(extraction, schedule alerts, CIDB compliance, reports) are replayed from recordings of the real backend; the project chat
+is live on free AI models (rate-limited). Nothing a visitor does is stored. A short intro and a guided tour open on the first
+visit. How it is built and re-recorded: [`demo/README.md`](./demo/README.md).
 
 ---
 
