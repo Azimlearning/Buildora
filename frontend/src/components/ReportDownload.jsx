@@ -2,13 +2,34 @@
  * ReportDownload.jsx — PDF, XLSX and CIBD document generation & download.
  * Calls POST /api/reports/:id/generate and GET /api/reports/:id/download/:format
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   FileText, FileSpreadsheet, Download, Loader2, Clock,
   CheckCircle2, Shield, RefreshCw, ChevronDown, ChevronUp, AlertTriangle
 } from 'lucide-react';
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
+
+/**
+ * Download a file from the API without leaving the page.
+ * Browsers ignore <a download> for cross-origin URLs (frontend :5173 → API :8000),
+ * which made the tab navigate to the raw file. Fetching as a blob keeps the user
+ * in the app and saves the file under the intended name.
+ */
+async function saveFromApi(url, filename) {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(res.status === 404 ? 'Report not generated yet — click Generate first.' : `Download failed (${res.status})`);
+  }
+  const blobUrl = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+}
 
 // CIDB document types from knowledge_base
 const CIBD_DOCS = [
@@ -137,6 +158,10 @@ export default function ReportDownload({ projectId, project }) {
   const [generating, setGenerating] = useState(false);
   const [cibdExpanded, setCibdExpanded] = useState(true);
   const [error, setError] = useState(null);
+  const pollRef = useRef(null);
+
+  // Stop polling if the panel unmounts mid-generation
+  useEffect(() => () => clearInterval(pollRef.current), []);
 
   useEffect(() => {
     // Try to load existing report status
@@ -165,7 +190,6 @@ export default function ReportDownload({ projectId, project }) {
         body: JSON.stringify({ project }),
       });
       if (!res.ok) throw new Error('Generation failed');
-      const data = await res.json();
 
       // Poll for completion
       pollReportStatus();
@@ -178,6 +202,7 @@ export default function ReportDownload({ projectId, project }) {
 
   const pollReportStatus = () => {
     let attempts = 0;
+    clearInterval(pollRef.current);
     const interval = setInterval(async () => {
       attempts++;
       try {
@@ -194,27 +219,29 @@ export default function ReportDownload({ projectId, project }) {
         if (attempts > 30) { clearInterval(interval); setGenerating(false); }
       }
     }, 2000);
+    pollRef.current = interval;
   };
 
-  const downloadReport = (format) => {
-    const url = `${BASE}/api/reports/${projectId}/download/${format}`;
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${(project?.name || 'project').replace(/\s+/g, '_')}_report.${format}`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  const downloadReport = async (format) => {
+    setError(null);
+    try {
+      await saveFromApi(
+        `${BASE}/api/reports/${projectId}/download/${format}`,
+        `${(project?.name || 'project').replace(/\s+/g, '_')}_report.${format}`,
+      );
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const handleCibdGenerate = async (docKey, action) => {
     if (action === 'download') {
-      const url = `${BASE}/api/reports/${projectId}/download/cibd/${docKey}`;
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${docKey}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      setError(null);
+      try {
+        await saveFromApi(`${BASE}/api/reports/${projectId}/download/cibd/${docKey}`, `${docKey}.pdf`);
+      } catch (err) {
+        setError(err.message);
+      }
       return;
     }
 

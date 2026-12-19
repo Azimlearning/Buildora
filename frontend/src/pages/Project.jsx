@@ -270,13 +270,26 @@ export default function Project() {
       ]);
       setProject(projectData);
       setAlerts(alertsData.alerts || []);
-    } catch {}
+    } catch {
+      // Non-fatal: keep showing the data we already have
+    }
   };
 
   if (loading) return <SkeletonProject />;
-  if (!project) return <div className="p-8 text-center text-red-500">Project not found</div>;
-
-  const score = project?.health_score ?? 0;
+  if (!project) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full gap-3 p-8 text-center">
+        <p className="font-semibold text-[#1c1b18]">Project not found</p>
+        <p className="text-sm text-[#6b6860]">It may have been deleted, or the backend isn't running.</p>
+        <button
+          onClick={() => navigate('/')}
+          className="mt-2 px-4 py-2 rounded-lg bg-[#f97316] text-white text-sm font-medium hover:bg-[#ea6c0a] transition-colors"
+        >
+          Back to projects
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex w-full h-full overflow-hidden bg-[#f7f6f3]">

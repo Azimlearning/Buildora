@@ -1,5 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+/* Fonts (Outfit, Lora, JetBrains Mono) are loaded in index.html so they start downloading in parallel */
 @import "tailwindcss";
+@plugin "@tailwindcss/typography"; /* styles chat replies rendered with react-markdown (.prose) */
 
 @theme {
   --font-sans: 'Outfit', sans-serif;

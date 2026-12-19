@@ -1,8 +1,15 @@
 """
 Buildora Backend - FastAPI Application Entry Point
 """
+import re as _re
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+try:
+    from backend.core.config import settings
+except ModuleNotFoundError:
+    from core.config import settings  # type: ignore
 
 app = FastAPI(
     title="Buildora API",
@@ -10,19 +17,19 @@ app = FastAPI(
     version="0.1.0"
 )
 
-# CORS configuration — allow any localhost origin so Vite can use any port
-import re as _re
+# CORS configuration — allow any local origin so Vite can use any port
+_LOCAL_ORIGIN = _re.compile(r'^https?://(localhost|127\.0\.0\.1)(:\d+)?$')
 
 class _LocalhostCORSMiddleware(CORSMiddleware):
-    """Accept any http://localhost:<port> origin in development."""
+    """Accept any http://localhost:<port> / 127.0.0.1:<port> origin in development."""
     def is_allowed_origin(self, origin: str) -> bool:
-        if _re.match(r'^https?://localhost(:\d+)?$', origin or ''):
+        if _LOCAL_ORIGIN.match(origin or ''):
             return True
         return super().is_allowed_origin(origin)
 
 app.add_middleware(
     _LocalhostCORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -35,7 +35,8 @@ async def test_agent_a_with_mocks():
     agent_a = AgentA(mock_glm, mock_storage, mock_firestore)
 
     # Mock PDF parsing
-    with patch('backend.agents.agent_a.agent.parse_pdf') as mock_parse:
+    # parse_pdf is an async method on AgentA, so patch it on the class
+    with patch.object(AgentA, "parse_pdf", new_callable=AsyncMock) as mock_parse:
         mock_parse.return_value = "Mock PDF content with project details"
 
         # Test document processing

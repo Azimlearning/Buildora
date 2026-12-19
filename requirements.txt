@@ -1,0 +1,27 @@
+# Backend runtime dependencies (keep in sync with pyproject.toml)
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+langgraph>=0.2.0
+firebase-admin>=6.0.0
+openai>=1.0.0
+httpx>=0.25.0
+python-multipart>=0.0.6
+
+# Document parsing (Agent A) — OCR also needs the Tesseract binary installed
+pdfplumber>=0.10.0
+PyMuPDF>=1.23.0
+pytesseract>=0.3.10
+Pillow>=10.1.0
+python-docx>=1.0.0
+
+# Reports (Agent E + CIDB forms)
+reportlab>=4.0.0
+openpyxl>=3.1.0
+fpdf2>=2.7.0
+
+# Tests
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+numpy>=1.24.0

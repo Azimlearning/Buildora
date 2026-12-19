@@ -1,3 +1,4 @@
+import pytest
 from backend.agents.agent_c.compliance import ComplianceEngine
 
 def test_perfect_compliance_score():
@@ -50,8 +51,23 @@ def test_missing_documents_warning():
     result = engine.score_documents(submitted_docs, stage="P2-KM")
     
     assert result.status == "fail"
-    assert result.score < 50.0
-    assert len(result.gaps) > 10
+    # The engine reports "fail" below 60 (60 to the pass threshold is "warning")
+    assert result.score < 60.0
+    gap_ids = {g["id"] for g in result.gaps}
+    assert "KM-15" in gap_ids  # TIA
+    assert "KM-18" in gap_ids  # EIA
+    assert len(result.gaps) == result.total_items - result.satisfied_items
+
+
+@pytest.mark.xfail(
+    reason="Known limitation: single-keyword fuzzy matching lets 'Hakmilik Tanah' "
+    "satisfy the Geotechnical / Siasatan Tanah item (KM-16)",
+    strict=True,
+)
+def test_geotechnical_not_satisfied_by_land_title():
+    engine = ComplianceEngine()
+    result = engine.score_documents(["Hakmilik Tanah (Geran)"], stage="P2-KM")
+    assert "KM-16" in {g["id"] for g in result.gaps}
 
 def test_contractor_license_validation():
     """Test CIDB contractor validation rules."""

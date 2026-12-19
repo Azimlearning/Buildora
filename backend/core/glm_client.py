@@ -9,7 +9,6 @@ Author: Chip/Azim
 
 import httpx
 import json
-import os
 import logging
 from typing import Dict, Any, Optional
 from backend.core.config import get_settings
@@ -28,8 +27,8 @@ class GLMClient:
         self.api_key = self.settings.GLM_API_KEY
         self.api_url = self.settings.GLM_API_URL
         self.model = self.settings.GLM_MODEL
-        # Read fallback flag from .env  (GLM_FALLBACK_MODE=true)
-        self.fallback_mode = os.getenv("GLM_FALLBACK_MODE", "false").lower() == "true"
+        # Fallback flag (GLM_FALLBACK_MODE=true in .env or the environment)
+        self.fallback_mode = self.settings.GLM_FALLBACK_MODE
         self.client = httpx.AsyncClient(timeout=60.0)
 
     async def chat_completion(

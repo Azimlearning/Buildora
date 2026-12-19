@@ -1,19 +1,18 @@
 import pytest
-import asyncio
 from backend.agents.orchestrator import run_pipeline
 
 @pytest.mark.asyncio
-async def test_full_pipeline():
+async def test_full_pipeline(tmp_path):
+    # Dummy input file lives in pytest's temp dir so the repo root stays clean
+    doc_path = tmp_path / "test_project_plan.pdf"
+    doc_path.write_text("Dummy PDF content for testing")
+
     test_docs = [
-        {"filename": "test_project_plan.pdf", "size": 1024000, "file_path": "test_project_plan.pdf"}
+        {"filename": "test_project_plan.pdf", "size": 1024000, "file_path": str(doc_path)}
     ]
-    
-    # We create a dummy file for the test
-    with open("test_project_plan.pdf", "w") as f:
-        f.write("Dummy PDF content for testing")
 
     result = await run_pipeline("test-project-integration", test_docs)
-    
+
     assert "extracted_fields" in result
     assert "alerts" in result
     assert "compliance_score" in result

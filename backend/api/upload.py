@@ -1,12 +1,16 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form, BackgroundTasks
 from typing import List, Optional, Dict, Any
 import os
+import re
 import shutil
 import uuid
 from datetime import datetime
 from pathlib import Path
 
 router = APIRouter()
+
+# Project IDs are UUIDs / Firestore IDs; anything else could escape uploads/
+_SAFE_PROJECT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 # In-memory job tracker for SSE streaming
 job_tracker: Dict[str, Dict[str, Any]] = {}
@@ -191,6 +195,8 @@ async def upload_documents(
             status_code=400,
             detail="Either project_id or project_title must be provided"
         )
+    if project_id and not _SAFE_PROJECT_ID.match(project_id):
+        raise HTTPException(status_code=400, detail="Invalid project_id")
 
     # Create new project if needed
     if not project_id:
@@ -214,7 +220,9 @@ async def upload_documents(
 
     for file in files:
         # Sanitize filename
-        safe_filename = Path(file.filename).name
+        safe_filename = Path(file.filename or "").name
+        if not safe_filename:
+            continue
         file_location = os.path.join(upload_dir, safe_filename)
 
         with open(file_location, "wb") as file_object:
@@ -226,6 +234,9 @@ async def upload_documents(
             "size": os.path.getsize(file_location)
         })
         file_paths.append(file_location)
+
+    if not file_paths:
+        raise HTTPException(status_code=400, detail="No valid files were uploaded")
 
     # Generate job ID for tracking
     job_id = str(uuid.uuid4())

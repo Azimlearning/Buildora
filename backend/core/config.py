@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     GLM_API_KEY: str = "PLACEHOLDER_GLM_API_KEY_NOT_PROVIDED_YET"
     GLM_API_URL: str = "https://api.z.ai/api/paas/v4/chat/completions"
     GLM_MODEL: str = "glm-5"  # Strong performance for document processing
+    GLM_FALLBACK_MODE: bool = False  # True = skip GLM calls and use rule-based extraction
+
+    # OpenAI (project chat assistant)
+    OPENAI_API_KEY: Optional[str] = None
+    OPENAI_CHAT_MODEL: str = "gpt-3.5-turbo"
 
     # Firebase Configuration
     FIREBASE_PROJECT_ID: str = "buildora-dev"
