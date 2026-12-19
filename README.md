@@ -67,6 +67,37 @@ cd frontend && npm install && npm run dev               # web app
 
 Open <http://localhost:5173> (API docs at <http://localhost:8000/docs>). Try it with the sample documents in `Ref documents/test docs/`. For the real services, put a Firebase service-account file at `./firebase-credentials.json` and fill in `GLM_API_KEY`, `OPENROUTER_API_KEY` (free models) or `OPENAI_API_KEY`, and optionally the Telegram token.
 
+<details>
+<summary>Environment variables</summary>
+
+```env
+# Z.AI GLM: field extraction (or set GLM_FALLBACK_MODE=true for rule-based extraction, no key needed)
+GLM_API_KEY=your_key_here
+GLM_MODEL=glm-4-flash
+GLM_FALLBACK_MODE=false
+
+# Project chat: OpenRouter free models (preferred) or OpenAI
+OPENROUTER_API_KEY=your_key_here
+OPENAI_API_KEY=your_key_here
+
+# Firebase (service-account JSON from the Firebase console; never commit it)
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_CREDENTIALS=./firebase-credentials.json
+FIREBASE_STORAGE_BUCKET=your-project-id.appspot.com
+
+# Telegram alerts (optional)
+TELEGRAM_BOT_TOKEN=your_token
+TELEGRAM_CHAT_ID=your_chat_id
+
+# Agent thresholds
+DELAY_THRESHOLD_DAYS=3
+COST_VARIANCE_THRESHOLD=0.08
+```
+
+The full list, with comments, is in [`.env.example`](.env.example). If the API is not on `localhost:8000`, set `VITE_API_BASE_URL` in `frontend/.env.local`.
+
+</details>
+
 ## What it does
 
 | | |
@@ -79,6 +110,37 @@ Open <http://localhost:5173> (API docs at <http://localhost:8000/docs>). Try it 
 | **Writes the reports** | Agent E produces an executive-summary PDF, an Excel cost tracker and the CIDB stage checklists, all from the project's own data. |
 | **Answers questions** | A chat that knows the project's facts, compliance gaps, milestones and alerts. It runs on OpenRouter's free models, or OpenAI. |
 | **Scores project health** | One 0–100 score: schedule 40%, cost 35%, compliance 25%. When no spend is recorded, cost says so instead of guessing. |
+
+## Meet the agents
+
+Five agents run in order on every upload. Each one is a little hard-hat mascot in the app, the same creature with a different tool.
+
+<table>
+  <tr>
+    <td align="center" width="96"><img src="docs/readme/agents/a.svg" width="72" alt="Agent A mascot with a magnifying glass"></td>
+    <td><b>Agent A · Document Reader</b><br>Parses PDF, DOCX and image documents and extracts the project fields and milestones.<br><sub>pdfplumber · PyMuPDF · Tesseract OCR · python-docx · Z.AI GLM, or rule-based fallback</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/agents/b.svg" width="72" alt="Agent B mascot with a stopwatch"></td>
+    <td><b>Agent B · Schedule Monitor</b><br>Flags milestone delays over 3 days and cost variance over 8%, and detects anomalies in the project data.<br><sub>Firebase · thresholds in <code>.env</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/agents/d.svg" width="72" alt="Agent D mascot with a bell"></td>
+    <td><b>Agent D · Alerts &amp; Reminders</b><br>Saves prioritised alerts for the project and sends a summary to Telegram when it is configured.<br><sub>Telegram Bot API · Firestore</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/agents/c.svg" width="72" alt="Agent C mascot with a shield"></td>
+    <td><b>Agent C · CIDB Compliance</b><br>Scores the submission against the DBKL planning-permission checklist and checks the contractor's CIDB grade against the project value.<br><sub>Rule-based checklist (English and Malay) · GLM fallback</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/agents/e.svg" width="72" alt="Agent E mascot with a report"></td>
+    <td><b>Agent E · Report Generator</b><br>Writes the executive-summary PDF, the Excel cost tracker and the CIDB stage checklists.<br><sub>ReportLab · OpenPyXL · fpdf2</sub></td>
+  </tr>
+</table>
+
+They run in the order A → B → D → C → E, coordinated by a **LangGraph** state machine (`backend/agents/orchestrator.py`). Separately, the project **chat** answers questions from the project's own data using OpenRouter's free models, or OpenAI.
+
+**Data:** Firebase Firestore holds project records, documents and extracted fields; Firebase Storage holds the uploaded files and generated reports. With no credentials, a local JSON file stands in for both.
 
 ## Architecture
 
@@ -237,7 +299,7 @@ chatbot.py       early standalone chatbot prototype (not used by the app)
     <td align="center" width="20%"><img src="docs/readme/azim.png" width="140" alt="Fakhrul Azim"><br><b><a href="https://github.com/Azimlearning">Fakhrul Azim</a></b><br><sub>Backend, orchestrator, Agent A</sub></td>
     <td align="center" width="20%"><img src="docs/readme/farah.png" width="140" alt="Nur Farah Ahmad Nazri"><br><b><a href="https://github.com/farahjayy">Nur Farah Ahmad Nazri</a></b><br><sub>Frontend, Agent D, UI/UX</sub></td>
     <td align="center" width="20%"><img src="docs/readme/khaidhir.png" width="140" alt="Muhammad Khaidhir bin Mohd Razin"><br><b><a href="https://github.com/Aidirrr">Muhammad Khaidhir bin Mohd Razin</a></b><br><sub>Firebase, Agent B</sub></td>
-    <td align="center" width="20%"><img src="docs/readme/harry.png" alt="Hafiz Azman"><br><b><a href="https://github.com/hafizmnazman">Hafiz Azman (Harry)</a></b><br><sub>Agent E, CIDB data</sub></td>
+    <td align="center" width="20%"><img src="docs/readme/harry.png" alt="Hafiz Azman"><br><b><a href="https://github.com/hafizmnazman">Hafiz Azman</a></b><br><sub>Agent E, CIDB data</sub></td>
     <td align="center" width="20%"><img src="docs/readme/aliasya.png" alt="Aliasya"><br><b><a href="https://github.com/aliasya">Aliasya Hira</a></b><br><sub>Agent C, compliance logic</sub></td>
   </tr>
 </table>
